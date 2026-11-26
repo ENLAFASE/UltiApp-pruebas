@@ -84,7 +84,7 @@ export function analizarPlantel(lista, mixto) {
   // Alertas que pueden hacer que el motor sugiera malas líneas.
   const man = res.porRol.man;
   if (man.buenos === 0) res.alertas.push('Nadie tiene Manejo ' + PARAM.NOTA_BUENA + ' o más: las líneas sugeridas pueden quedar sin manejo.');
-  else if (man.buenos < 3) res.alertas.push('Solo ' + man.buenos + ' con Manejo ' + PARAM.NOTA_BUENA + ' o más: con rotación, algunas líneas tendrán manejo débil.');
+  else if (man.buenos < PARAM.ALERTA_MIN_MANEJOS) res.alertas.push('Solo ' + man.buenos + ' con Manejo ' + PARAM.NOTA_BUENA + ' o más: con rotación, algunas líneas tendrán manejo débil.');
   if (mixto && man.buenos > 0 && (man.buenosH === 0 || man.buenosM === 0)) {
     res.alertas.push('En mixto, todos los buenos manejos son ' + (man.buenosH === 0 ? 'mujeres' : 'hombres') + '. Revisa si la evaluación refleja bien a los manejos del otro género.');
   }

@@ -37,7 +37,7 @@ const ROLES_ESTRUCTURA = ROLES.filter(function (r) { return r.k !== 'def'; });
 // ctx (opcional) = { roster, cfg } para calcular situaciones hipotéticas sin
 // partido en curso (lo usan las Cartas de juego). Sin ctx se usa la app.
 export function recomendarLinea(s, req, elegidos, ctx) {
-  const c = (ctx && ctx.cfg) || cfg(), ataque = s.offense === 'us', EN_CANCHA = 7;
+  const c = (ctx && ctx.cfg) || cfg(), ataque = s.offense === 'us', EN_CANCHA = PARAM.EN_CANCHA;
   const modo = MODOS[c.lineMode] ? c.lineMode : 'entrenamiento';
   const lista = ctx ? ctx.roster.filter(function (p) { return !p.noConv; }) : convocados();
   const enLista = function (id) { return lista.some(function (p) { return p.id === id; }); };
@@ -115,8 +115,8 @@ export function recomendarLinea(s, req, elegidos, ctx) {
       const valor = function (p) {
         const pos = rol || ['man', 'av', 'gol'].reduce(function (m, r) { return ev(p)[r] > ev(p)[m] ? r : m; });
         const refuerzo = fuerteG && (fuerteG === 'todos' || genero(p) === fuerteG);
-        return (refuerzo ? nivelPunto(p, ataque) + desgaste(p, 0.5) : puntaje(p)) + PARAM.PESO_POSICION * (ev(p)[pos] - 3) + PARAM.EQUIDAD * deficit(p) +
-          (compensar && (compensar === 'todos' || genero(p) === compensar) ? PARAM.COMPENSACION * (nivelPunto(p, ataque) - 3) : 0) -
+        return (refuerzo ? nivelPunto(p, ataque) + desgaste(p, PARAM.BONO_DESCANSO.refuerzo) : puntaje(p)) + PARAM.PESO_POSICION * (ev(p)[pos] - PARAM.NIVEL_REFERENCIA) + PARAM.EQUIDAD * deficit(p) +
+          (compensar && (compensar === 'todos' || genero(p) === compensar) ? PARAM.COMPENSACION * (nivelPunto(p, ataque) - PARAM.NIVEL_REFERENCIA) : 0) -
           (ataque && rol && fueraDePosicion(p, rol) ? PARAM.CASTIGO_FUERA_POSICION : 0);
       };
       cands.sort(function (a, b) { return (valor(b) - valor(a)) || ((+a.num || 0) - (+b.num || 0)); });
@@ -167,7 +167,7 @@ export function recomendarLinea(s, req, elegidos, ctx) {
         if (calce) return calce;
         const nota = ev(b)[rol.k] - ev(a)[rol.k];
         const rot = (descanso(b) - descanso(a)) || (pts(a) - pts(b));
-        return rotar ? (rot || nota) : (nota || (desgaste(b, 0.5) - desgaste(a, 0.5)));
+        return rotar ? (rot || nota) : (nota || (desgaste(b, PARAM.BONO_DESCANSO.estructura) - desgaste(a, PARAM.BONO_DESCANSO.estructura)));
       });
       const p = buenos[0];
       asignados.add(p.id); roles[p.id] = rol.k; principales.push(p.id); // rol principal de la columna vertical
@@ -202,7 +202,7 @@ export function recomendarLinea(s, req, elegidos, ctx) {
     for (let i = 0; i < solos.length; i++) {
       const p = solos[i], g = genero(p);
       if (req[g] > EN_CANCHA / 2 || !cabe(p)) continue;          // minoría de su género
-      if (req[g] - 1 < 2) continue;                               // deben quedar 2 de su género para acompañarlo
+      if (req[g] - 1 < PARAM.ACOMPANANTES_FUERTES) continue;      // deben quedar 2 de su género para acompañarlo
       const rol = rolLibrePara(p); if (!rol) continue;
       roles[p.id] = rol;
       tomar(p, NOMBRE_POS[rol] + ' (nota ' + ev(p)[rol] + ') · Entra con ' + (req[g] - 1) + (g === 'F' ? ' mujeres' : ' hombres') +
@@ -243,7 +243,7 @@ export function recomendarLinea(s, req, elegidos, ctx) {
   // puntos proporcional a su nivel (dentro de su género si es mixto). Quien va
   // atrasado respecto de su cuota recibe un pequeño empujón (PARAM.EQUIDAD).
   const jugados = s.puntosJugados != null ? s.puntosJugados : (s.us || 0) + (s.them || 0);
-  const cupoG = c.mixed ? { M: 3.5, F: 3.5 } : { M: 7, F: 7 };
+  const cupoG = c.mixed ? { M: EN_CANCHA / 2, F: EN_CANCHA / 2 } : { M: EN_CANCHA, F: EN_CANCHA };
   const sumaNivel = { M: 0, F: 0 };
   lista.forEach(function (p) { sumaNivel[c.mixed ? genero(p) : 'M'] += nivelGeneral(p); });
   function deficit(p) {
@@ -279,7 +279,7 @@ export function recomendarLinea(s, req, elegidos, ctx) {
       return true;
     }
     // 2) Urgencia
-    if (lider >= Math.ceil(meta / 2) && deuda * 2 >= quedan) {
+    if (lider >= Math.ceil(meta / 2) && deuda * PARAM.FACTOR_URGENCIA >= quedan) {
       let cupo = Math.min(Math.ceil(deuda / quedan), EN_CANCHA - sel.length - 1);
       deudores.slice().sort(function (a, b) { return (pts(a) - pts(b)) || (descanso(b) - descanso(a)) || (nivelGeneral(b) - nivelGeneral(a)); })
         .forEach(function (p) { if (cupo > 0 && cabe(p) && entra(p, ' · quedan pocos puntos')) cupo--; });
@@ -291,7 +291,7 @@ export function recomendarLinea(s, req, elegidos, ctx) {
     // quedan 2 de su género para acompañarlo, y esos 2 se eligen entre los más fuertes.
     const mayoria = function (p) { return !req || !c.mixed || req[genero(p)] > EN_CANCHA / 2; };
     const opciones = deudores.filter(function (p) {
-      return cabe(p) && (mayoria(p) || req[genero(p)] - 1 >= 2);
+      return cabe(p) && (mayoria(p) || req[genero(p)] - 1 >= PARAM.ACOMPANANTES_FUERTES);
     }).sort(function (a, b) { return (mayoria(b) - mayoria(a)) || (pts(a) - pts(b)) || (nivelGeneral(a) - nivelGeneral(b)); });
     const p = opciones[0];
     if (!p) return;
@@ -326,14 +326,14 @@ export function recomendarLinea(s, req, elegidos, ctx) {
       });
       notaMinPos = PARAM.NOTA_MIN_POSICION_ROTACION;
       plan = { estructura: function () { asegurarEstructura(true, princ, ' · principal (no hay otro con nota 4+)', null); entraBajos(parejas); },
-        puntaje: function (p) { return (5 - nivelPunto(p, ataque)) + desgaste(p, B.rotacion) - (princ.has(p.id) ? PARAM.CASTIGO_PRINCIPAL_ROTACION : 0); },
+        puntaje: function (p) { return (PARAM.NOTA_MAX - nivelPunto(p, ataque)) + desgaste(p, B.rotacion) - (princ.has(p.id) ? PARAM.CASTIGO_PRINCIPAL_ROTACION : 0); },
         motivo: function (p) { return (princ.has(p.id) ? 'Principal: entra porque faltan jugadores con nota 3+ en esta posición' : 'Suma minutos (nivel ' + n1(nivelPunto(p, ataque)) + ')') + txtDesgaste(p); } };
       resumen += ' · descansan los principales';
 
     } else if (zona.id === 'descanso') {
       const clave = piezasClave(lista, c.mixed);
       plan = { estructura: function () { asegurarEstructura(true, clave); },
-        puntaje: function (p) { return (clave.has(p.id) ? -10 : 0) + desgaste(p, B.rotacion) + 0.2 * nivelPunto(p, ataque); },
+        puntaje: function (p) { return (clave.has(p.id) ? -PARAM.CASTIGO_CLAVE_DESCANSO : 0) + desgaste(p, B.rotacion) + PARAM.PESO_NIVEL_DESCANSO * nivelPunto(p, ataque); },
         motivo: function (p) { return (clave.has(p.id) ? 'Pieza clave (no alcanzan los demás)' : 'Juega mientras descansan las piezas clave') + txtDesgaste(p); } };
 
     } else if (zona.id === 'fuerte') {
@@ -358,11 +358,11 @@ export function recomendarLinea(s, req, elegidos, ctx) {
 
   } else if (modo === 'amistoso') {
     resumen = 'Amistoso · rota, con manejo, corte de avance y corte de gol asegurados.';
-    plan = { estructura: function () { asegurarEstructura(true); }, puntaje: function (p) { return desgaste(p, 1); }, motivo: rotacionTxt };
+    plan = { estructura: function () { asegurarEstructura(true); }, puntaje: function (p) { return desgaste(p, PARAM.BONO_DESCANSO.rotacionLibre); }, motivo: rotacionTxt };
 
   } else {
     resumen = 'Entrenamiento · rotación pareja según puntos jugados.';
-    plan = { estructura: null, puntaje: function (p) { return desgaste(p, 1); }, motivo: rotacionTxt };
+    plan = { estructura: null, puntaje: function (p) { return desgaste(p, PARAM.BONO_DESCANSO.rotacionLibre); }, motivo: rotacionTxt };
   }
 
   // Máximo de puntos seguidos por jugador cuando el partido va apretado (zonas
@@ -432,8 +432,8 @@ function nucleoOfensivo(lista, mixto) {
     g.slice().sort(function (a, b) { return nivelAtaque(b) - nivelAtaque(a); }).slice(0, n).forEach(function (p) { nucleo.add(p.id); });
   };
   if (mixto) {
-    top(lista.filter(function (p) { return p.g !== 'F'; }), 4);
-    top(lista.filter(function (p) { return p.g === 'F'; }), 4);
-  } else top(lista, 7);
+    top(lista.filter(function (p) { return p.g !== 'F'; }), PARAM.NUCLEO_OFENSIVO_GENERO);
+    top(lista.filter(function (p) { return p.g === 'F'; }), PARAM.NUCLEO_OFENSIVO_GENERO);
+  } else top(lista, PARAM.NUCLEO_OFENSIVO_OPEN);
   return nucleo;
 }

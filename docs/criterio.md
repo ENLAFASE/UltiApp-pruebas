@@ -145,3 +145,7 @@ Simulación (plantel Mixto de Húsares, 2.000 partidos): en rotación, los princ
 - **Menor nivel en minoría de su género:** además de entrar con mayoría de su género (pareja en rotación, o en defensa por el mínimo), ahora pueden entrar uno a la vez en puntos en que su género es minoría (3 de 7), siempre con la columna vertical asegurada y con los otros 2 de su género elegidos entre los más fuertes ("Pieza fuerte que acompaña a los de menor nivel").
 
 Simulación (plantel Mixto, 2.000 partidos): Gigo vuelve de 37,6 % a 40,0 % del partido (cuota 43,7 %); jugadores en ataque con 2+ puntos bajo su mejor nota: 0,1 %. Papalote entra en puntos de 3 hombres en 26 % de sus puntos (antes 10 %), y en 98 % de sus puntos lo acompañan 2 o más hombres claramente más fuertes. Distancia a la cuota: 6,8 → 6,2 puntos de %. Partidos ganados: 51,3 % → 50,1 % (±1).
+
+## 13. Parámetros en un solo lugar (2026-11-26)
+
+Todos los números que usa el motor están ahora en `js/criterio/parametros.js`, agrupados en 10 bloques (reglas básicas, evaluación, nivel, posiciones, reparto, zonas, desgaste, asegurar el ataque, rotación, descanso de piezas clave). Se movieron ahí los que estaban escritos en el código (premios por descanso en refuerzo y columna vertical, nota media de referencia, factor de urgencia del mínimo, acompañantes fuertes, núcleo ofensivo, castigos de la zona de descanso). Se comprobó con la simulación que el motor sugiere exactamente las mismas líneas que antes.
