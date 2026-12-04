@@ -475,6 +475,7 @@ function alCambiar(ev) {
   else if (el.type === 'number') c[key] = Math.max(0, parseInt(el.value, 10) || 0);
   else c[key] = el.value.trim() || DEF_CFG[key];
   if (key === 'margenVentaja' || key === 'margenDesventaja' || key === 'metaTiempo') c[key] = Math.max(1, c[key]);
+  if (key === 'minPct') c[key] = Math.min(50, c[key]);
   if (key === 'rivalPlantel') actualizarRivales();
   if (key === 'division') {
     // "mixed" se mantiene para el resto de la app; los del otro género pasan a no convocados.

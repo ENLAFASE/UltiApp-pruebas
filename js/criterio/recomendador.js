@@ -251,23 +251,32 @@ export function recomendarLinea(s, req, elegidos, ctx) {
     if (!sumaNivel[g]) return 0;
     return cupoG[g] * nivelGeneral(p) / sumaNivel[g] * jugados - pts(p); // > 0: va atrasado
   }
-  // Mínimo de participación (cfg.minPuntos, 0 = sin mínimo). Quien no ha llegado al
-  // mínimo entra de dos formas:
+  // Mínimo de participación (cfg.minPct: % de los puntos jugados, 0 = sin mínimo).
+  // Es un ritmo, no una cantidad fija: en cada punto, cada jugador debería llevar al menos
+  // ese % de los puntos jugados hasta ahora (contando este). Así, en un partido de pocos
+  // puntos (viento) el mínimo también es pequeño. Además nunca exige más que la cuota del
+  // jugador (proporcional a su nivel), para que el mínimo no lo haga jugar sobre ella.
+  // Quien va bajo el mínimo entra de dos formas:
   //  1) OPORTUNIDAD (desde el inicio): en un punto de DEFENSA en que su género tiene
   //     mayoría (por ejemplo, un hombre en un punto de 4 hombres; en open, cualquier
   //     defensa), fuera de la zona "línea fuerte". Entra uno por punto, el de menor nivel,
   //     y el resto de su género se elige pensando en compensarlo (mejores defensores).
   //  2) URGENCIA (segunda mitad): si lo que falta ya no alcanza con las oportunidades que
   //     quedan (deuda × 2 ≥ puntos que quedan como mínimo), entra aunque no sea el punto ideal.
-  const minimo = Math.max(0, parseInt(c.minPuntos, 10) || 0);
+  const minPct = Math.min(100, Math.max(0, parseFloat(c.minPct) || 0));
+  function cuotaPct(p) { // % de los puntos que le corresponde según su nivel (dentro de su género)
+    const g = c.mixed ? genero(p) : 'M';
+    return sumaNivel[g] ? 100 * Math.min(1, cupoG[g] * nivelGeneral(p) / sumaNivel[g]) : 100;
+  }
+  function minimoDe(p) { return Math.floor(Math.min(minPct, cuotaPct(p)) * (jugados + 1) / 100 + 1e-9); }
   let compensar = null; // género cuyo resto de la línea se refuerza en defensa
   function minimoParticipacion() {
-    if (!minimo) return;
+    if (!minPct) return;
     const meta = metaEfectiva(c), lider = Math.max(s.us || 0, s.them || 0);
     const quedan = Math.max(1, meta - lider);
-    const deudores = libres.concat(cansados).filter(function (p) { return pts(p) < minimo; });
+    const deudores = libres.concat(cansados).filter(function (p) { return pts(p) < minimoDe(p); });
     if (!deudores.length) return;
-    const deuda = deudores.reduce(function (t, p) { return t + minimo - pts(p); }, 0);
+    const deuda = deudores.reduce(function (t, p) { return t + minimoDe(p) - pts(p); }, 0);
     function rolPara(p) {
       return ['av', 'gol', 'man'].filter(function (r) { return faltan(r) > 0 && (r !== 'man' || ev(p).man >= PARAM.NOTA_PERFIL_MANEJO); })
         .sort(function (a, b) { return ev(p)[b] - ev(p)[a]; })[0];
@@ -275,7 +284,7 @@ export function recomendarLinea(s, req, elegidos, ctx) {
     function entra(p, texto) {
       const rol = rolPara(p); if (!rol) return false;
       roles[p.id] = rol;
-      tomar(p, NOMBRE_POS[rol] + ' (nota ' + ev(p)[rol] + ') · Mínimo de participación: lleva ' + pts(p) + ' de ' + minimo + (minimo === 1 ? ' punto' : ' puntos') + texto);
+      tomar(p, NOMBRE_POS[rol] + ' (nota ' + ev(p)[rol] + ') · Mínimo de participación (' + minPct + ' % de los puntos): lleva ' + pts(p) + ' de ' + jugados + (jugados === 1 ? ' punto' : ' puntos') + texto);
       return true;
     }
     // 2) Urgencia
