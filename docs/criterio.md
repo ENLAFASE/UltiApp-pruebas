@@ -149,3 +149,13 @@ Simulación (plantel Mixto, 2.000 partidos): Gigo vuelve de 37,6 % a 40,0 % del 
 ## 13. Parámetros en un solo lugar (2026-11-26)
 
 Todos los números que usa el motor están ahora en `js/criterio/parametros.js`, agrupados en 10 bloques (reglas básicas, evaluación, nivel, posiciones, reparto, zonas, desgaste, asegurar el ataque, rotación, descanso de piezas clave). Se movieron ahí los que estaban escritos en el código (premios por descanso en refuerzo y columna vertical, nota media de referencia, factor de urgencia del mínimo, acompañantes fuertes, núcleo ofensivo, castigos de la zona de descanso). Se comprobó con la simulación que el motor sugiere exactamente las mismas líneas que antes.
+
+## 14. Defensa que premia la defensa (2026-12-04)
+
+Las simulaciones con el plantel del 4 de diciembre mostraron que la defensa la jugaban los manejos y avances, no los mejores defensores (Kevin y Moska, defensa 2, jugaban más de la mitad de los puntos de defensa; Gigo, defensa 5, solo un tercio). La causa: la columna vertical (manejo, avance y gol con nota 4+) se elegía sin mirar la nota de defensa.
+
+En los puntos en que defendemos:
+- **Columna vertical:** entre los buenos en la posición (nota 4+), se prefiere a quien tiene defensa 4+ (`PARAM.DEF_MIN_COLUMNA_DEFENSA`), si hay alguno.
+- **Resto de la línea:** cada jugador suma 0,5 por cada punto de defensa sobre 3 (`PARAM.PESO_DEF_EN_DEFENSA`).
+
+Se mantienen 3 manejos, 2 avances y 2 gol. Resultado simulado: la distancia promedio a la cuota baja de 6,0 a 4,2 puntos de %, la defensa promedio de la línea sube de 3,3 a 3,6 y los partidos ganados no cambian.

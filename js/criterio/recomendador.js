@@ -117,7 +117,8 @@ export function recomendarLinea(s, req, elegidos, ctx) {
         const refuerzo = fuerteG && (fuerteG === 'todos' || genero(p) === fuerteG);
         return (refuerzo ? nivelPunto(p, ataque) + desgaste(p, PARAM.BONO_DESCANSO.refuerzo) : puntaje(p)) + PARAM.PESO_POSICION * (ev(p)[pos] - PARAM.NIVEL_REFERENCIA) + PARAM.EQUIDAD * deficit(p) +
           (compensar && (compensar === 'todos' || genero(p) === compensar) ? PARAM.COMPENSACION * (nivelPunto(p, ataque) - PARAM.NIVEL_REFERENCIA) : 0) -
-          (ataque && rol && fueraDePosicion(p, rol) ? PARAM.CASTIGO_FUERA_POSICION : 0);
+          (ataque && rol && fueraDePosicion(p, rol) ? PARAM.CASTIGO_FUERA_POSICION : 0) +
+          (!ataque ? PARAM.PESO_DEF_EN_DEFENSA * (ev(p).def - PARAM.NIVEL_REFERENCIA) : 0); // en defensa, premia la nota de defensa
       };
       cands.sort(function (a, b) { return (valor(b) - valor(a)) || ((+a.num || 0) - (+b.num || 0)); });
       const p = cands[0];
@@ -160,7 +161,13 @@ export function recomendarLinea(s, req, elegidos, ctx) {
         const clave = cands.filter(function (p) { return preferir.has(p.id) && ev(p)[rol.k] >= Math.min(PARAM.NOTA_BUENA, mejor); });
         if (clave.length) { cands = clave; mejor = Math.max.apply(null, cands.map(function (p) { return ev(p)[rol.k]; })); }
       }
-      const buenos = cands.filter(function (p) { return ev(p)[rol.k] >= Math.min(PARAM.NOTA_BUENA, mejor); });
+      let buenos = cands.filter(function (p) { return ev(p)[rol.k] >= Math.min(PARAM.NOTA_BUENA, mejor); });
+      // Cuando defendemos, entre los buenos en la posición se prefiere a quien también
+      // defiende bien (PARAM.DEF_MIN_COLUMNA_DEFENSA), si hay alguno.
+      if (!ataque && PARAM.DEF_MIN_COLUMNA_DEFENSA) {
+        const defienden = buenos.filter(function (p) { return ev(p).def >= PARAM.DEF_MIN_COLUMNA_DEFENSA; });
+        if (defienden.length) buenos = defienden;
+      }
       buenos.sort(function (a, b) {
         // En ataque, primero quien tiene en esta posición su mejor nota (o un empate en lo mejor).
         const calce = ataque ? (fueraDePosicion(a, rol.k) - fueraDePosicion(b, rol.k)) : 0;

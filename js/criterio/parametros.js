@@ -37,6 +37,9 @@ export const PARAM = {
   PESO_POSICION: 0.25,    // cuánto pesa la nota en la posición al llenar cada puesto
   CASTIGO_FUERA_POSICION: 1.0, // en ataque, castigo por jugar fuera de su posición
   DIF_FUERA_POSICION: 2,  // fuera de posición = su nota ahí es 2+ puntos menor que su mejor nota
+  // En los puntos en que DEFENDEMOS:
+  DEF_MIN_COLUMNA_DEFENSA: 4, // la columna vertical prefiere a quien tiene defensa 4+ (si hay quién; 0 = no se exige)
+  PESO_DEF_EN_DEFENSA: 0.5,   // el resto de la línea suma esto por cada punto de defensa sobre 3
 
   /* ---------- 5. Reparto de puntos ---------- */
   EQUIDAD: 0.30,          // empujón por cada punto que alguien va atrasado respecto de su cuota (proporcional a su nivel)
