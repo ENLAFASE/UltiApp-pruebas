@@ -40,11 +40,12 @@ export const PARAM = {
   // En los puntos en que DEFENDEMOS:
   DEF_MIN_COLUMNA_DEFENSA: 4, // la columna vertical prefiere a quien tiene defensa 4+ (si hay quién; 0 = no se exige)
   PESO_DEF_EN_DEFENSA: 0.5,   // el resto de la línea suma esto por cada punto de defensa sobre 3
+  PESO_CUOTA_DESEMPATE: 1,   // columna vertical en línea fuerte y ataque: a igual nota, pesa cuánto va atrasado respecto de su cuota
   MARGEN_SOBRE_CUOTA: 1,     // en esas defensas, un principal descansa si jugar lo deja más de esto sobre su cuota (puntos)
   PESO_DEF_EN_ASEGURAR: 0,    // lo mismo, pero en las defensas de "asegurar el ataque" (ahí descansa el núcleo ofensivo)
 
   /* ---------- 5. Reparto de puntos ---------- */
-  EQUIDAD: 0.30,          // empujón por cada punto que alguien va atrasado respecto de su cuota (proporcional a su nivel)
+  EQUIDAD: 0.60,          // empujón por cada punto que alguien va atrasado respecto de su cuota (proporcional a su nivel)
   FACTOR_URGENCIA: 2,     // mínimo de puntos: urgencia si (puntos que faltan × esto) ≥ puntos que quedan
   COMPENSACION: 1.0,      // si entra alguien por el mínimo con mayoría de su género: premio al nivel del resto de su género
   ACOMPANANTES_FUERTES: 2, // de menor nivel en minoría de su género: cuántos de su género deben acompañarlo

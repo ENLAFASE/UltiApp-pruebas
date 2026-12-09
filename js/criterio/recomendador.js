@@ -41,7 +41,9 @@ export function recomendarLinea(s, req, elegidos, ctx) {
   const modo = MODOS[c.lineMode] ? c.lineMode : 'entrenamiento';
   const lista = ctx ? ctx.roster.filter(function (p) { return !p.noConv; }) : convocados();
   const enLista = function (id) { return lista.some(function (p) { return p.id === id; }); };
-  let asegDef = false; // ¿punto de defensa en "asegurar el ataque"?
+  // ¿La columna vertical se arma con los de fuera del grupo que descansa, mirando la cuota?
+  // Sí en las defensas de "asegurar el ataque" (descansa el núcleo) y en rotación (descansan los principales).
+  let columnaPorCuota = false;
   let pesoDef = PARAM.PESO_DEF_EN_DEFENSA; // premio a la nota de defensa al llenar la línea cuando defendemos
   const sel = elegidos.filter(enLista), motivos = {}, roles = {}, principales = [], tengo = { M: 0, F: 0 };
   const P = function (id) { return lista.find(function (x) { return x.id === id; }); };
@@ -154,12 +156,12 @@ export function recomendarLinea(s, req, elegidos, ctx) {
       cands = cands.filter(function (p) { return ev(p)[rol.k] >= notaMin; });
       let rescate = false;
       if (!cands.length) { cands = cansadosCabe.filter(function (p) { return ev(p)[rol.k] >= notaMin; }); rescate = true; }
-      // Defensa en "asegurar el ataque": el principal sale siempre de fuera del núcleo.
-      // Si fuera del núcleo no hay nadie de nota 4+ en la posición, o todos van sobre su
-      // cuota, entra como principal alguien de nota 3 de fuera del núcleo que no vaya
-      // sobre su cuota (si todos los de nota 3 van sobre su cuota, igual uno de ellos).
+      // Defensa en "asegurar el ataque" y rotación: el principal sale siempre de fuera del
+      // grupo que descansa (núcleo ofensivo o principales). Si ahí no hay nadie de nota 4+
+      // en la posición, o todos van sobre su cuota, entra como principal alguien de nota 3
+      // que no vaya sobre su cuota (si todos los de nota 3 van sobre su cuota, igual uno de ellos).
       let notaTope = PARAM.NOTA_BUENA, porCuota = false;
-      if (asegDef && evitar) {
+      if (columnaPorCuota && evitar) {
         const sobre = function (p) { return pts(p) + 1 > cuotaPct(p) * (jugados + 1) / 100 + PARAM.MARGEN_SOBRE_CUOTA; };
         const fueraBuenos = cands.filter(function (p) { return !evitar.has(p.id); });
         if (!fueraBuenos.length || fueraBuenos.every(sobre)) {
@@ -191,12 +193,13 @@ export function recomendarLinea(s, req, elegidos, ctx) {
         if (calce) return calce;
         const nota = ev(b)[rol.k] - ev(a)[rol.k];
         const rot = (descanso(b) - descanso(a)) || (pts(a) - pts(b));
-        return rotar ? (rot || nota) : (nota || (desgaste(b, PARAM.BONO_DESCANSO.estructura) - desgaste(a, PARAM.BONO_DESCANSO.estructura)));
+        // Sin rotar (línea fuerte, ataque): a igual nota, entra quien va más atrasado respecto de su cuota.
+        return rotar ? (rot || nota) : (nota || (deficit(b) - deficit(a)) * PARAM.PESO_CUOTA_DESEMPATE + (desgaste(b, PARAM.BONO_DESCANSO.estructura) - desgaste(a, PARAM.BONO_DESCANSO.estructura)));
       });
       const p = buenos[0];
       asignados.add(p.id); roles[p.id] = rol.k; principales.push(p.id); // rol principal de la columna vertical
       const esClave = preferir && preferir.has(p.id);
-      tomar(p, rol.principal + ' (' + rol.nombre + ' ' + ev(p)[rol.k] + ')' + (esClave ? (sufijo || '') : '') + txtDesgaste(p) + (porCuota ? ' · el de nota 4 de fuera del núcleo descansa: va sobre su cuota' : '') + (rescate ? NOTA_RESCATE : ''));
+      tomar(p, rol.principal + ' (' + rol.nombre + ' ' + ev(p)[rol.k] + ')' + (esClave ? (sufijo || '') : '') + txtDesgaste(p) + (porCuota ? ' · el de nota 4 descansa: va sobre su cuota' : '') + (rescate ? NOTA_RESCATE : ''));
     });
   }
   // ¿Está claramente fuera de su posición? Sí, si su nota en esta posición es 2 o más
@@ -358,6 +361,7 @@ export function recomendarLinea(s, req, elegidos, ctx) {
         return (desc(b) - desc(a)) || (minimo(a) - minimo(b)) || ((pts(a[0]) + pts(a[1])) - (pts(b[0]) + pts(b[1])));
       });
       notaMinPos = PARAM.NOTA_MIN_POSICION_ROTACION;
+      columnaPorCuota = true;
       plan = { estructura: function () { asegurarEstructura(true, princ, ' · principal (no hay otro con nota 4+)', null); entraBajos(parejas); },
         puntaje: function (p) { return (PARAM.NOTA_MAX - nivelPunto(p, ataque)) + desgaste(p, B.rotacion) - (princ.has(p.id) ? PARAM.CASTIGO_PRINCIPAL_ROTACION : 0); },
         motivo: function (p) { return (princ.has(p.id) ? 'Principal: entra porque faltan jugadores con nota 3+ en esta posición' : 'Suma minutos (nivel ' + n1(nivelPunto(p, ataque)) + ')') + txtDesgaste(p); } };
@@ -386,7 +390,7 @@ export function recomendarLinea(s, req, elegidos, ctx) {
       const nucleo = nucleoOfensivo(lista, c.mixed);
       // Aquí el premio a la defensa es menor (por defecto 0): si no, los del núcleo que
       // defienden bien dejarían de descansar y les quitarían estos puntos a los de menor nivel.
-      pesoDef = PARAM.PESO_DEF_EN_ASEGURAR; asegDef = true;
+      pesoDef = PARAM.PESO_DEF_EN_ASEGURAR; columnaPorCuota = true;
       plan = { estructura: function () { asegurarEstructura(true, nucleo); },
         puntaje: function (p) { return nivelDefensa(p) - (nucleo.has(p.id) ? PARAM.CASTIGO_NUCLEO_ATAQUE : 0) + desgaste(p, B.rotacion); },
         motivo: function (p) { return nucleo.has(p.id) ? textoNivel(p, nivelDefensa(p), 'en defensa') + ' (del núcleo ofensivo)' : textoNivel(p, nivelDefensa(p), 'en defensa') + ' · rota en defensa'; } };

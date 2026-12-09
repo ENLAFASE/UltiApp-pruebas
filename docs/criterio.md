@@ -171,3 +171,16 @@ Regla (solución B): en esas defensas, si todos los buenos de fuera del núcleo 
 Resultado simulado (4.500 partidos por nivel de rival, 3 semillas): Moska 36,6 % → 28,6 %, distancia promedio a la cuota 4,3 → 3,7, sin cambios en partidos ganados ni en el descanso del núcleo. Se descartaron A (lo reemplaza alguien del núcleo: el núcleo deja de descansar) y C (la columna rota siempre con nota 3+: más juego para los de menor nivel, pero principales de nota 3 en todas esas defensas).
 
 **Extensión B2 (2026-12-09, plantel con Moska avance 3):** al bajar Moska a avance 3 no quedó ningún hombre de fuera del núcleo con avance 4, y la regla general ("si fuera del núcleo no hay nadie bueno, se usa igual a alguien del núcleo") ponía a Enzo, Ale o Diego de avance principal en esas defensas (Enzo jugaba el 45 % de ellas). Ahora, en las defensas de "asegurar el ataque", el principal sale siempre de fuera del núcleo: nota 4+ si hay alguno que no vaya sobre su cuota; si no, nota 3 (de preferencia alguien que no vaya sobre su cuota). Resultado simulado con el plantel nuevo: el núcleo en esas defensas baja de 2,86 a 2,27 de 7, los de menor nivel suben de 2,26 a 2,94 de 7 y la distancia a la cuota baja de 5,4 a 4,6; contra rival similar se gana 47,5 % (antes 51,1 %). Con el plantel anterior da los mismos resultados que B.
+
+## 16. Más cerca de la cuota (2026-12-09)
+
+Con el plantel del 9 de diciembre (Moska avance 3) la distancia promedio a la cuota era 4,6 puntos de %: Max (−13), Milton (−9) y Moska (−8) bajo su cuota; Diego, Enzo y Kevin (+9) y Gaviota (+5) sobre ella. Causas: en rotación la columna vertical se armaba con los pocos de nota 4+ que no son principales (Gaviota jugaba el 91 % de las defensas de rotación, Kevin el 78 %), y en línea fuerte y ataque, entre los de igual nota, la columna elegía al más descansado sin mirar la cuota (Diego, Enzo y Ale jugaban casi todos esos puntos).
+
+Tres ajustes:
+1. **Regla de la columna por cuota también en rotación:** como en las defensas de "asegurar el ataque", el principal sale de fuera de los que descansan (principales) y, si los de nota 4+ van sobre su cuota o no hay, entra uno de nota 3 que no lo esté.
+2. **Equidad 0,30 → 0,60** (`PARAM.EQUIDAD`).
+3. **Desempate por cuota** en la columna de línea fuerte y ataque: a igual nota en la posición, entra quien va más atrasado respecto de su cuota (`PARAM.PESO_CUOTA_DESEMPATE`), antes que el más descansado. Siempre gana la mejor nota.
+
+Resultado simulado (4.500 partidos por nivel de rival, 3 semillas): distancia 4,6 → 2,6; Diego 52 % → 44,5 % y Enzo 50 % → 44 % (cuotas 43 % y 41 %); Max 14,5 % → 22 %, Moska 17 % → 21 %, Milton 13 % → 17 %. Partidos ganados sin cambio (rival similar 47,5 % → 49,0 %) y el núcleo sigue descansado para el ataque. Con el plantel anterior: 3,7 → 2,3. Un mínimo de participación de 20 % (en Ajustes) lo baja a 2,3.
+
+Pendiente: Kevin (+6) y Max (−5). La cuota se calcula con el nivel general, pero la línea necesita 3 manejos: Kevin (manejo 5, nivel general bajo) hace más falta de lo que dice su cuota; Max no tiene nota 4 en ninguna posición. Preguntar al cuerpo técnico si la cuota debería considerar la posición.
