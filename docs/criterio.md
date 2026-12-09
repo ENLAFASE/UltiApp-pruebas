@@ -161,3 +161,11 @@ En los puntos en que defendemos:
 Se mantienen 3 manejos, 2 avances y 2 gol. Resultado simulado: la distancia promedio a la cuota baja de 6,0 a 4,2 puntos de %, la defensa promedio de la línea sube de 3,3 a 3,6 y los partidos ganados no cambian.
 
 **Ajuste del 2026-12-09 (opción F):** en las defensas de "asegurar el ataque" el premio a la defensa del resto de la línea es 0 (`PARAM.PESO_DEF_EN_ASEGURAR`); la columna vertical sigue prefiriendo defensa 4+. Motivo: con el premio, los del núcleo ofensivo que defienden bien (Julia y Katie, defensa 5) jugaban el 87 % de esas defensas en vez de descansar, y los de menor nivel en la línea bajaban de 3,4 a 2,65 de 7 (Lesly de 83 % a 39 % de esas defensas). Con F: 3,0 de 7, el núcleo vuelve a descansar (6,45 de 7 en la línea de ataque siguiente) y Gigo sigue en su cuota. Contra rival similar se gana 49,0 % (actual 50,7 %, sin preferencia 46,6 %), con un simulador que usa el nivel de defensa en los puntos de defensa.
+
+## 15. Sobrecuota en las defensas de "asegurar el ataque" (2026-12-09)
+
+Con el plantel de diciembre, Moska jugaba el 37 % de los puntos con una cuota de 27 %. Causa: jugaba el 100 % de las defensas de "asegurar el ataque" como avance principal. Ahí descansa el núcleo ofensivo y la columna vertical se arma con buenos (nota 4+) de fuera del núcleo, y él era el único hombre de fuera del núcleo con avance 4. El máximo de puntos seguidos no lo frenaba porque no había reemplazo de su nota.
+
+Regla (solución B): en esas defensas, si todos los buenos de fuera del núcleo en una posición van sobre su cuota (jugar el punto los dejaría más de `PARAM.MARGEN_SOBRE_CUOTA` = 1 punto sobre su ritmo según su nivel), entra como principal alguien de nota 3 de fuera del núcleo que no vaya sobre su cuota. El motivo lo explica ("el de nota 4 de fuera del núcleo descansa: va sobre su cuota").
+
+Resultado simulado (4.500 partidos por nivel de rival, 3 semillas): Moska 36,6 % → 28,6 %, distancia promedio a la cuota 4,3 → 3,7, sin cambios en partidos ganados ni en el descanso del núcleo. Se descartaron A (lo reemplaza alguien del núcleo: el núcleo deja de descansar) y C (la columna rota siempre con nota 3+: más juego para los de menor nivel, pero principales de nota 3 en todas esas defensas).

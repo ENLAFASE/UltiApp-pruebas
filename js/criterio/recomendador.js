@@ -41,6 +41,7 @@ export function recomendarLinea(s, req, elegidos, ctx) {
   const modo = MODOS[c.lineMode] ? c.lineMode : 'entrenamiento';
   const lista = ctx ? ctx.roster.filter(function (p) { return !p.noConv; }) : convocados();
   const enLista = function (id) { return lista.some(function (p) { return p.id === id; }); };
+  let asegDef = false; // ¿punto de defensa en "asegurar el ataque"?
   let pesoDef = PARAM.PESO_DEF_EN_DEFENSA; // premio a la nota de defensa al llenar la línea cuando defendemos
   const sel = elegidos.filter(enLista), motivos = {}, roles = {}, principales = [], tengo = { M: 0, F: 0 };
   const P = function (id) { return lista.find(function (x) { return x.id === id; }); };
@@ -153,6 +154,18 @@ export function recomendarLinea(s, req, elegidos, ctx) {
       cands = cands.filter(function (p) { return ev(p)[rol.k] >= notaMin; });
       let rescate = false;
       if (!cands.length) { cands = cansadosCabe.filter(function (p) { return ev(p)[rol.k] >= notaMin; }); rescate = true; }
+      // Defensa en "asegurar el ataque": si todos los buenos de fuera del núcleo van sobre
+      // su cuota (por ejemplo, el único avance 4 que no es del núcleo), entra como principal
+      // alguien de nota 3 de fuera del núcleo que no vaya sobre su cuota.
+      let notaTope = PARAM.NOTA_BUENA, porCuota = false;
+      if (asegDef && evitar) {
+        const sobre = function (p) { return pts(p) + 1 > cuotaPct(p) * (jugados + 1) / 100 + PARAM.MARGEN_SOBRE_CUOTA; };
+        const fueraBuenos = cands.filter(function (p) { return !evitar.has(p.id); });
+        if (fueraBuenos.length && fueraBuenos.every(sobre)) {
+          const alt = libres.filter(cabe).filter(function (p) { return !evitar.has(p.id) && !sobre(p) && ev(p)[rol.k] >= PARAM.NOTA_BUENA - 1; });
+          if (alt.length) { cands = alt; notaTope = PARAM.NOTA_BUENA - 1; porCuota = true; }
+        }
+      }
       if (evitar) {
         const fuera = cands.filter(function (p) { return !evitar.has(p.id); });
         if (fuera.length) cands = fuera;
@@ -162,7 +175,7 @@ export function recomendarLinea(s, req, elegidos, ctx) {
         const clave = cands.filter(function (p) { return preferir.has(p.id) && ev(p)[rol.k] >= Math.min(PARAM.NOTA_BUENA, mejor); });
         if (clave.length) { cands = clave; mejor = Math.max.apply(null, cands.map(function (p) { return ev(p)[rol.k]; })); }
       }
-      let buenos = cands.filter(function (p) { return ev(p)[rol.k] >= Math.min(PARAM.NOTA_BUENA, mejor); });
+      let buenos = cands.filter(function (p) { return ev(p)[rol.k] >= Math.min(notaTope, mejor); });
       // Cuando defendemos, entre los buenos en la posición se prefiere a quien también
       // defiende bien (PARAM.DEF_MIN_COLUMNA_DEFENSA), si hay alguno.
       if (!ataque && PARAM.DEF_MIN_COLUMNA_DEFENSA) {
@@ -180,7 +193,7 @@ export function recomendarLinea(s, req, elegidos, ctx) {
       const p = buenos[0];
       asignados.add(p.id); roles[p.id] = rol.k; principales.push(p.id); // rol principal de la columna vertical
       const esClave = preferir && preferir.has(p.id);
-      tomar(p, rol.principal + ' (' + rol.nombre + ' ' + ev(p)[rol.k] + ')' + (esClave ? (sufijo || '') : '') + txtDesgaste(p) + (rescate ? NOTA_RESCATE : ''));
+      tomar(p, rol.principal + ' (' + rol.nombre + ' ' + ev(p)[rol.k] + ')' + (esClave ? (sufijo || '') : '') + txtDesgaste(p) + (porCuota ? ' · el de nota 4 de fuera del núcleo descansa: va sobre su cuota' : '') + (rescate ? NOTA_RESCATE : ''));
     });
   }
   // ¿Está claramente fuera de su posición? Sí, si su nota en esta posición es 2 o más
@@ -370,7 +383,7 @@ export function recomendarLinea(s, req, elegidos, ctx) {
       const nucleo = nucleoOfensivo(lista, c.mixed);
       // Aquí el premio a la defensa es menor (por defecto 0): si no, los del núcleo que
       // defienden bien dejarían de descansar y les quitarían estos puntos a los de menor nivel.
-      pesoDef = PARAM.PESO_DEF_EN_ASEGURAR;
+      pesoDef = PARAM.PESO_DEF_EN_ASEGURAR; asegDef = true;
       plan = { estructura: function () { asegurarEstructura(true, nucleo); },
         puntaje: function (p) { return nivelDefensa(p) - (nucleo.has(p.id) ? PARAM.CASTIGO_NUCLEO_ATAQUE : 0) + desgaste(p, B.rotacion); },
         motivo: function (p) { return nucleo.has(p.id) ? textoNivel(p, nivelDefensa(p), 'en defensa') + ' (del núcleo ofensivo)' : textoNivel(p, nivelDefensa(p), 'en defensa') + ' · rota en defensa'; } };

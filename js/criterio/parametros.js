@@ -40,6 +40,7 @@ export const PARAM = {
   // En los puntos en que DEFENDEMOS:
   DEF_MIN_COLUMNA_DEFENSA: 4, // la columna vertical prefiere a quien tiene defensa 4+ (si hay quién; 0 = no se exige)
   PESO_DEF_EN_DEFENSA: 0.5,   // el resto de la línea suma esto por cada punto de defensa sobre 3
+  MARGEN_SOBRE_CUOTA: 1,     // en esas defensas, un principal descansa si jugar lo deja más de esto sobre su cuota (puntos)
   PESO_DEF_EN_ASEGURAR: 0,    // lo mismo, pero en las defensas de "asegurar el ataque" (ahí descansa el núcleo ofensivo)
 
   /* ---------- 5. Reparto de puntos ---------- */
