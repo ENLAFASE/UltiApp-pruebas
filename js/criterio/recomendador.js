@@ -41,6 +41,7 @@ export function recomendarLinea(s, req, elegidos, ctx) {
   const modo = MODOS[c.lineMode] ? c.lineMode : 'entrenamiento';
   const lista = ctx ? ctx.roster.filter(function (p) { return !p.noConv; }) : convocados();
   const enLista = function (id) { return lista.some(function (p) { return p.id === id; }); };
+  let pesoDef = PARAM.PESO_DEF_EN_DEFENSA; // premio a la nota de defensa al llenar la línea cuando defendemos
   const sel = elegidos.filter(enLista), motivos = {}, roles = {}, principales = [], tengo = { M: 0, F: 0 };
   const P = function (id) { return lista.find(function (x) { return x.id === id; }); };
   sel.forEach(function (id) { motivos[id] = 'Elegido por ti'; tengo[genero(P(id))]++; });
@@ -118,7 +119,7 @@ export function recomendarLinea(s, req, elegidos, ctx) {
         return (refuerzo ? nivelPunto(p, ataque) + desgaste(p, PARAM.BONO_DESCANSO.refuerzo) : puntaje(p)) + PARAM.PESO_POSICION * (ev(p)[pos] - PARAM.NIVEL_REFERENCIA) + PARAM.EQUIDAD * deficit(p) +
           (compensar && (compensar === 'todos' || genero(p) === compensar) ? PARAM.COMPENSACION * (nivelPunto(p, ataque) - PARAM.NIVEL_REFERENCIA) : 0) -
           (ataque && rol && fueraDePosicion(p, rol) ? PARAM.CASTIGO_FUERA_POSICION : 0) +
-          (!ataque ? PARAM.PESO_DEF_EN_DEFENSA * (ev(p).def - PARAM.NIVEL_REFERENCIA) : 0); // en defensa, premia la nota de defensa
+          (!ataque ? pesoDef * (ev(p).def - PARAM.NIVEL_REFERENCIA) : 0); // en defensa, premia la nota de defensa
       };
       cands.sort(function (a, b) { return (valor(b) - valor(a)) || ((+a.num || 0) - (+b.num || 0)); });
       const p = cands[0];
@@ -367,6 +368,9 @@ export function recomendarLinea(s, req, elegidos, ctx) {
       // la forman jugadores BUENOS en su posición (nota 4 o más), rotando entre ellos
       // (no necesariamente los mejores), y descansa el núcleo ofensivo.
       const nucleo = nucleoOfensivo(lista, c.mixed);
+      // Aquí el premio a la defensa es menor (por defecto 0): si no, los del núcleo que
+      // defienden bien dejarían de descansar y les quitarían estos puntos a los de menor nivel.
+      pesoDef = PARAM.PESO_DEF_EN_ASEGURAR;
       plan = { estructura: function () { asegurarEstructura(true, nucleo); },
         puntaje: function (p) { return nivelDefensa(p) - (nucleo.has(p.id) ? PARAM.CASTIGO_NUCLEO_ATAQUE : 0) + desgaste(p, B.rotacion); },
         motivo: function (p) { return nucleo.has(p.id) ? textoNivel(p, nivelDefensa(p), 'en defensa') + ' (del núcleo ofensivo)' : textoNivel(p, nivelDefensa(p), 'en defensa') + ' · rota en defensa'; } };

@@ -159,3 +159,5 @@ En los puntos en que defendemos:
 - **Resto de la línea:** cada jugador suma 0,5 por cada punto de defensa sobre 3 (`PARAM.PESO_DEF_EN_DEFENSA`).
 
 Se mantienen 3 manejos, 2 avances y 2 gol. Resultado simulado: la distancia promedio a la cuota baja de 6,0 a 4,2 puntos de %, la defensa promedio de la línea sube de 3,3 a 3,6 y los partidos ganados no cambian.
+
+**Ajuste del 2026-12-09 (opción F):** en las defensas de "asegurar el ataque" el premio a la defensa del resto de la línea es 0 (`PARAM.PESO_DEF_EN_ASEGURAR`); la columna vertical sigue prefiriendo defensa 4+. Motivo: con el premio, los del núcleo ofensivo que defienden bien (Julia y Katie, defensa 5) jugaban el 87 % de esas defensas en vez de descansar, y los de menor nivel en la línea bajaban de 3,4 a 2,65 de 7 (Lesly de 83 % a 39 % de esas defensas). Con F: 3,0 de 7, el núcleo vuelve a descansar (6,45 de 7 en la línea de ataque siguiente) y Gigo sigue en su cuota. Contra rival similar se gana 49,0 % (actual 50,7 %, sin preferencia 46,6 %), con un simulador que usa el nivel de defensa en los puntos de defensa.

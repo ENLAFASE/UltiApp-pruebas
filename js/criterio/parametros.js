@@ -40,6 +40,7 @@ export const PARAM = {
   // En los puntos en que DEFENDEMOS:
   DEF_MIN_COLUMNA_DEFENSA: 4, // la columna vertical prefiere a quien tiene defensa 4+ (si hay quién; 0 = no se exige)
   PESO_DEF_EN_DEFENSA: 0.5,   // el resto de la línea suma esto por cada punto de defensa sobre 3
+  PESO_DEF_EN_ASEGURAR: 0,    // lo mismo, pero en las defensas de "asegurar el ataque" (ahí descansa el núcleo ofensivo)
 
   /* ---------- 5. Reparto de puntos ---------- */
   EQUIDAD: 0.30,          // empujón por cada punto que alguien va atrasado respecto de su cuota (proporcional a su nivel)
