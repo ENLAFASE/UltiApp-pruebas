@@ -154,16 +154,19 @@ export function recomendarLinea(s, req, elegidos, ctx) {
       cands = cands.filter(function (p) { return ev(p)[rol.k] >= notaMin; });
       let rescate = false;
       if (!cands.length) { cands = cansadosCabe.filter(function (p) { return ev(p)[rol.k] >= notaMin; }); rescate = true; }
-      // Defensa en "asegurar el ataque": si todos los buenos de fuera del núcleo van sobre
-      // su cuota (por ejemplo, el único avance 4 que no es del núcleo), entra como principal
-      // alguien de nota 3 de fuera del núcleo que no vaya sobre su cuota.
+      // Defensa en "asegurar el ataque": el principal sale siempre de fuera del núcleo.
+      // Si fuera del núcleo no hay nadie de nota 4+ en la posición, o todos van sobre su
+      // cuota, entra como principal alguien de nota 3 de fuera del núcleo que no vaya
+      // sobre su cuota (si todos los de nota 3 van sobre su cuota, igual uno de ellos).
       let notaTope = PARAM.NOTA_BUENA, porCuota = false;
       if (asegDef && evitar) {
         const sobre = function (p) { return pts(p) + 1 > cuotaPct(p) * (jugados + 1) / 100 + PARAM.MARGEN_SOBRE_CUOTA; };
         const fueraBuenos = cands.filter(function (p) { return !evitar.has(p.id); });
-        if (fueraBuenos.length && fueraBuenos.every(sobre)) {
-          const alt = libres.filter(cabe).filter(function (p) { return !evitar.has(p.id) && !sobre(p) && ev(p)[rol.k] >= PARAM.NOTA_BUENA - 1; });
-          if (alt.length) { cands = alt; notaTope = PARAM.NOTA_BUENA - 1; porCuota = true; }
+        if (!fueraBuenos.length || fueraBuenos.every(sobre)) {
+          const fuera3 = libres.filter(cabe).filter(function (p) { return !evitar.has(p.id) && ev(p)[rol.k] >= PARAM.NOTA_BUENA - 1; });
+          const alt = fuera3.filter(function (p) { return !sobre(p); });
+          if (alt.length) { cands = alt; notaTope = PARAM.NOTA_BUENA - 1; porCuota = fueraBuenos.length > 0; }
+          else if (!fueraBuenos.length && fuera3.length) { cands = fuera3; notaTope = PARAM.NOTA_BUENA - 1; }
         }
       }
       if (evitar) {
