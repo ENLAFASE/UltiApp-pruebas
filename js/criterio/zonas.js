@@ -38,14 +38,28 @@ export const MODALIDADES = {
   fuerte: ZONAS.fuerte.nombre
 };
 
-// Márgenes efectivos, ajustados por el nivel del rival y si el partido es crucial.
+// Márgenes que se aplican: los escritos en Ajustes, tal cual. El nivel del rival y
+// el partido crucial ya no se suman por detrás: al cambiarlos, se corrige el número
+// del margen de ventaja en Ajustes (cambiarContexto), así lo que se ve es lo que se aplica.
 export function margenes(c) {
-  let v = Math.max(1, c.margenVentaja || 3);
-  if (c.rivalNivel === 'mayor') v += PARAM.AJUSTE_RIVAL_MAYOR;
-  if (c.rivalNivel === 'menor') v += PARAM.AJUSTE_RIVAL_MENOR;
-  if (c.crucial) v += PARAM.AJUSTE_CRUCIAL;
+  const v = Math.max(1, c.margenVentaja || 3);
   const d = c.crucial ? Infinity : Math.max(1, c.margenDesventaja || 6); // si es crucial no se baja los brazos
-  return { ventaja: Math.max(1, v), desventaja: d };
+  return { ventaja: v, desventaja: d };
+}
+
+// Cuánto sube (o baja) el margen de ventaja según el nivel del rival y si es crucial.
+export function ajusteMargen(c) {
+  return (c.rivalNivel === 'mayor' ? PARAM.AJUSTE_RIVAL_MAYOR : c.rivalNivel === 'menor' ? PARAM.AJUSTE_RIVAL_MENOR : 0) +
+    (c.crucial ? PARAM.AJUSTE_CRUCIAL : 0);
+}
+
+// Cambia el nivel del rival o "partido crucial" y corrige el margen de ventaja escrito
+// (por ejemplo, de similar a mayor: +3 pasa a +5). Devuelve true si el margen cambió.
+export function cambiarContexto(c, clave, valor) {
+  const antes = ajusteMargen(c), mAntes = c.margenVentaja || 3;
+  c[clave] = valor;
+  c.margenVentaja = Math.max(1, mAntes - antes + ajusteMargen(c));
+  return c.margenVentaja !== mAntes;
 }
 
 // Meta con que el motor razona: los puntos para ganar o, si está activado el

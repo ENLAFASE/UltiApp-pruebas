@@ -16,8 +16,9 @@ import { suggestLine, currentRatio, revisarLinea, EN_CANCHA } from './linea.js';
 import { hangTick, quienSaca } from './pull.js';
 import { leerLineaPlantel, lineaPlantel } from './plantel.js';
 import { convocados } from '../criterio/recomendador.js';
+import { cambiarContexto } from '../criterio/zonas.js';
 import { porNumero } from '../modelos/jugador.js';
-import { archivar, borrar as borrarHist } from '../modelos/historial.js';
+import { archivar, borrar as borrarHist, lista as listaHist, conRegistro } from '../modelos/historial.js';
 
 /* ---------- elegir jugador (modos Planillero y Asistente) ---------- */
 // Prepara la pantalla para elegir a un jugador. "lista" = ids entre los que se elige.
@@ -322,6 +323,17 @@ function alTocar(ev) {
     case 'expEvents':
       if (exportFile('eventos-' + slug(cfg().rival) + '-' + fileStamp() + '.csv', eventsCSV(s), mostrarTexto)) toast('Archivo descargado');
       break;
+    // exportar un partido del historial (Dashboard → detalle)
+    case 'expHistStats':
+    case 'expHistEvents': {
+      const rec = listaHist().find(function (r) { return String(r.id) === String(id); });
+      if (!rec) break;
+      const esStats = a === 'expHistStats';
+      const texto = conRegistro(rec, function (sh) { return esStats ? statsCSV(sh) : eventsCSV(sh); });
+      const nombre = (esStats ? 'estadisticas-' : 'eventos-') + slug(rec.rival || 'rival') + '-' + fileStamp(rec.fecha) + '.csv';
+      if (exportFile(nombre, texto, mostrarTexto)) toast('Archivo descargado');
+      break;
+    }
     case 'copyTxt': {
       const ta = document.getElementById('exptxt'); ta.select();
       const done = function () { toast('Copiado'); render(); };
@@ -471,6 +483,12 @@ function alCambiar(ev) {
   const key = el.getAttribute('data-cfg'); if (!key) return;
   if (key === 'rivalLista') { store.cfg.rivalLista = el.value; actualizarRivales(); save(); return; }
   const c = store.cfg;
+  // Nivel del rival y partido crucial corrigen el margen de ventaja escrito.
+  if (key === 'rivalNivel' || key === 'crucial') {
+    const m0 = c.margenVentaja;
+    if (cambiarContexto(c, key, el.type === 'checkbox' ? el.checked : el.value)) toast('Margen de ventaja: +' + m0 + ' → +' + c.margenVentaja);
+    save(); render(); return;
+  }
   if (el.type === 'checkbox') c[key] = el.checked;
   else if (el.type === 'number') c[key] = Math.max(0, parseInt(el.value, 10) || 0);
   else c[key] = el.value.trim() || DEF_CFG[key];

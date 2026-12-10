@@ -7,7 +7,7 @@
 //  de la app, que vive en el mismo sitio, sin modificarlo.
 // ============================================================================
 import { generarCartas, llegada, MAX_RACHA } from './motor.js';
-import { ZONAS, MODALIDADES, margenes } from '../criterio/zonas.js';
+import { ZONAS, MODALIDADES, margenes, ajusteMargen, cambiarContexto } from '../criterio/zonas.js';
 import { HABILIDADES, evaluado } from '../coach/evaluacion.js';
 import { esc } from '../util/formato.js';
 
@@ -17,7 +17,7 @@ const RAIZ = document.getElementById('cartas');
 const CFG_BASE = {
   meta: 15, halfAt: 8, inicio: 'ataque', division: 'open', startRatio: '4M3F', abba: true,
   lineMode: 'competencia', compModo: 'auto', rivalNivel: 'similar', crucial: false,
-  margenVentaja: 3, margenDesventaja: 6, maxSeguidosHom: 3, maxSeguidosMuj: 4, minPct: 15, motorVer: 2
+  margenVentaja: 3, margenDesventaja: 6, maxSeguidosHom: 3, maxSeguidosMuj: 4, minPct: 15, motorVer: 3
 };
 
 /* ---------- datos ---------- */
@@ -32,6 +32,8 @@ function cargar() {
         if (c0.maxSeguidos != null && c0.maxSeguidos !== 4) { c0.maxSeguidosHom = c0.maxSeguidos; c0.maxSeguidosMuj = c0.maxSeguidos; }
         delete c0.maxSeguidos; c0.motorVer = 2;
       }
+      // 2026-12-10: el ajuste por nivel del rival / crucial se escribe en el margen de ventaja.
+      if ((c0.motorVer || 0) < 3) { c0.margenVentaja = Math.max(1, (c0.margenVentaja || 3) + ajusteMargen(c0)); c0.motorVer = 3; }
       d.cfg = c0;
     }
     if (d) return { roster: d.roster || [], cfg: Object.assign({}, CFG_BASE, d.cfg || {}), ruta: d.ruta || [], rachaImp: d.rachaImp || MAX_RACHA, paso: d.paso || 'plantel' };
@@ -194,7 +196,7 @@ function vistaPartido() {
   h += '<div class="grid2">' + num('meta', 'Puntos para ganar', 'Tamaño del tablero') + num('halfAt', 'Medio tiempo en', 'En el medio tiempo se invierte quién recibe') + '</div>';
   h += '<h2 class="h2 disp">Criterio (competencia)</h2>';
   h += sel('compModo', 'Modalidad', MODALIDADES, c.compModo === 'auto' ? 'El motor elige según el marcador.' : 'Los márgenes se siguen aplicando.');
-  h += sel('rivalNivel', 'Nivel del rival', { menor: 'Menor que el nuestro', similar: 'Similar', mayor: 'Mayor que el nuestro' });
+  h += sel('rivalNivel', 'Nivel del rival', { menor: 'Menor que el nuestro', similar: 'Similar', mayor: 'Mayor que el nuestro' }, 'Al cambiarlo se corrige el margen de ventaja: mayor +2, menor −1.');
   h += '<label class="switch">Partido crucial (hay que ganar sí o sí)<input type="checkbox" data-cfk="crucial"' + (c.crucial ? ' checked' : '') + '></label>';
   h += '<div class="grid2">' + num('margenVentaja', 'Margen de ventaja (+)') + num('margenDesventaja', 'Margen de desventaja (−)') + '</div>';
   const segNum = function (k, g, txt) {
@@ -473,6 +475,8 @@ RAIZ.addEventListener('change', function (ev) {
     if (el.value) p.ev[k] = +el.value; else delete p.ev[k];
     sucio();
   }
+  else if (el.getAttribute('data-cf') === 'rivalNivel') { cambiarContexto(st.cfg, 'rivalNivel', el.value); sucio(); }
+  else if (el.getAttribute('data-cfk') === 'crucial') { cambiarContexto(st.cfg, 'crucial', el.checked); sucio(); }
   else if (el.hasAttribute('data-cf')) {
     const k = el.getAttribute('data-cf');
     const n = parseInt(el.value, 10);

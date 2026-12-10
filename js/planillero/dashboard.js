@@ -154,6 +154,8 @@ function viewDetalle(id) {
   const pu = s.pulls.filter(function (p) { return p.team === 'us'; }), dentro = pu.filter(function (p) { return p.inBounds; }).length;
   if ((rec.game.modo || 'coach') === 'coach') h += '<div class="kpis">' + kpi('Pulls dentro', pu.length ? dentro + '/' + pu.length : '—', 'nuestros pulls') +
     kpi('Llamados', s.calls.length, s.calls.filter(function (c) { return c.team === 'us'; }).length + ' nuestros') + '</div>';
+  h += '<h2 class="h2 disp">Exportar</h2><div class="grid2"><button class="btn fill" data-a="expHistStats" data-id="' + rec.id + '">Estadísticas CSV</button>' +
+    '<button class="btn" data-a="expHistEvents" data-id="' + rec.id + '">Eventos CSV</button></div>';
   h += '<button class="btn danger full" data-a="askBorrarHist" data-id="' + rec.id + '">Borrar del historial</button>';
   return h;
 }

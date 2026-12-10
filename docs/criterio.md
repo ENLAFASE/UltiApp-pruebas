@@ -35,9 +35,10 @@ Con los ajustes por defecto (rival similar, no crucial), los 225 marcadores se r
 ### Ajustes que mueven las zonas
 
 - **Margen de ventaja** (+3) y **margen de desventaja** (−6): se cambian en Ajustes.
-- **Rival mayor**: la ventaja para rotar sube +2 (no se relaja tan pronto).
-- **Rival menor**: la ventaja para rotar baja 1.
-- **Partido crucial**: la ventaja para rotar sube +2, **nunca** se da descanso a las piezas clave y, sin ventaja amplia, siempre es línea fuerte.
+- **Rival mayor**: el margen de ventaja sube +2 (no se relaja tan pronto).
+- **Rival menor**: el margen de ventaja baja 1.
+- **Partido crucial**: el margen de ventaja sube +2, **nunca** se da descanso a las piezas clave y, sin ventaja amplia, siempre es línea fuerte.
+- Desde el 10 de diciembre estos ajustes **corrigen el número escrito** en "Margen de ventaja" al cambiar el nivel del rival o marcar "crucial" (por ejemplo, de similar a mayor: +3 pasa a +5). Antes se sumaban por detrás y el mapa no calzaba con el número escrito. El motor aplica siempre el margen que se ve.
 - **Modalidad fija**: "Asegurar el ataque" o "Línea fuerte" reemplaza la elección automática, pero los márgenes se siguen aplicando.
 
 ## 2. Ataque y defensa dentro del árbol

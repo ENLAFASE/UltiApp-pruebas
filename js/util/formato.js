@@ -20,8 +20,8 @@ export function fmt(ms) {
 export function fmtCuenta(ms) { return fmt(Math.max(0, ms) + 999); }
 
 // Fecha de hoy como "2026-10-26", para nombres de archivo.
-export function fileStamp() {
-  const d = new Date();
+export function fileStamp(fecha) {
+  const d = fecha ? new Date(fecha) : new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 

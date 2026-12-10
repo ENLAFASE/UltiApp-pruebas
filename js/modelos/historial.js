@@ -17,6 +17,19 @@ export function deriveDe(rec) {
   try { return derive(); } finally { store.game = gAnt; store.cfg = cAnt; }
 }
 
+// Ejecuta fn(s) como si el partido guardado fuera el partido en curso: sus
+// eventos, sus reglas y sus jugadores (aunque ya no estén en el plantel).
+// Sirve para exportar los CSV de partidos antiguos con el mismo formato.
+export function conRegistro(rec, fn) {
+  const gAnt = store.game, cAnt = store.cfg, rAnt = store.roster;
+  store.game = rec.game; store.cfg = rec.cfg;
+  store.roster = Object.keys(rec.jugadores || {}).map(function (id) {
+    const j = rec.jugadores[id];
+    return { id: id, num: j.num, name: j.name, g: j.g };
+  });
+  try { return fn(derive()); } finally { store.game = gAnt; store.cfg = cAnt; store.roster = rAnt; }
+}
+
 // Guarda (o actualiza) el partido en curso en el historial.
 export function archivar() {
   const g = store.game; if (!g) return null;

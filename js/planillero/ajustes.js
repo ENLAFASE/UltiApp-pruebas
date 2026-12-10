@@ -229,7 +229,7 @@ export function viewSettings() {
     const mg = margenes(c);
     m += selectField('compModo', 'Modalidad', MODALIDADES,
       c.compModo === 'auto' ? 'El motor elige según el marcador (ver mapa).' : (ZONAS[c.compModo] || ZONAS.ataque).ayuda + ' Los márgenes se siguen aplicando.');
-    m += selectField('rivalNivel', 'Nivel del rival', { menor: 'Menor que el nuestro', similar: 'Similar', mayor: 'Mayor que el nuestro' });
+    m += selectField('rivalNivel', 'Nivel del rival', { menor: 'Menor que el nuestro', similar: 'Similar', mayor: 'Mayor que el nuestro' }, 'Al cambiarlo se corrige el margen de ventaja de abajo: rival mayor +2, menor −1 (y partido crucial +2).');
     m += '<label class="switch">Partido crucial (hay que ganar sí o sí)<input type="checkbox" data-cfg="crucial"' + (c.crucial ? ' checked' : '') + '></label>';
     m += '<div class="grid2">' +
       numField('margenVentaja', 'Margen de ventaja (+)', 'Ganando por esto o más: rotación con piezas clave. Empatados o ganando por menos: asegurar el ataque.') +
@@ -238,7 +238,7 @@ export function viewSettings() {
     m += numField('minPct', 'Mínimo de participación (% de los puntos)', 'Cada convocado juega al menos este % de los puntos jugados, sin pasar de su cuota según su nivel. Con pocos puntos (por ejemplo, con viento) el mínimo baja solo. 0 = sin mínimo.');
     m += '<label class="switch">Se espera terminar por tiempo<input type="checkbox" data-cfg="metaTiempoOn"' + (c.metaTiempoOn ? ' checked' : '') + '></label>';
     if (c.metaTiempoOn) m += numField('metaTiempo', 'Marcador esperado al terminar el tiempo', 'El motor arma el cierre y el medio tiempo pensando en que el partido termina cuando alguien llegue a este número. También se activa desde la pantalla de línea.');
-    m += '<p class="muted" style="margin:0">Con el nivel del rival' + (c.crucial ? ' y el partido crucial' : '') + ', se rota desde <b>+' + mg.ventaja + '</b>' +
+    m += '<p class="muted" style="margin:0">Se rota desde <b>+' + mg.ventaja + '</b>' +
       (mg.desventaja === Infinity ? ' y <b>no</b> se da descanso a las piezas clave aunque vayamos perdiendo.' : ' y descansan las piezas clave desde <b>−' + mg.desventaja + '</b>.') + '</p>';
     m += seccion('mapa', 'Mapa del marcador', 'Qué hace el motor con cada resultado',
       '<span class="muted">Como el tablero de Cartas: cada gol nuestro avanza a la derecha (→) y cada gol rival hacia abajo (↓). Arriba a la derecha vamos ganando; abajo a la izquierda, perdiendo.</span>' + mapaZonas(c) +
