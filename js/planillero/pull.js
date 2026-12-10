@@ -7,6 +7,7 @@ import { store, cfg } from '../almacen.js';
 import { ui } from '../ui.js';
 import { P, short, htmlBoton } from '../modelos/jugador.js';
 import { esc } from '../util/formato.js';
+import { htmlMomentos } from './linea.js';
 
 export function quienSaca(s) { return s.offense === 'us' ? 'them' : 'us'; }
 
@@ -27,6 +28,7 @@ export function viewPull(s) {
   let h = '<div class="scr">';
   h += '<div class="paso-h ' + (saca === 'us' ? 'us' : 'th') + '"><span class="disp">PULL</span><span>' +
     (saca === 'us' ? esc(c.club) + ' saca · estamos en defensa' : esc(c.rival) + ' saca · estamos en ataque') + '</span></div>';
+  h += htmlMomentos(s);
 
   if (pu.step === 'player') {
     h += '<p class="q disp">¿Quién saca el pull?</p><div class="pgrid" style="--cols:2">';

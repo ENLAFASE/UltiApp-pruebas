@@ -16,6 +16,16 @@ function numField(key, lbl, hint) {
   const v = cfg()[key];
   return '<div class="field"><label class="lbl" for="f_' + key + '">' + lbl + '</label><input id="f_' + key + '" type="number" min="0" inputmode="numeric" data-cfg="' + key + '" value="' + esc(v) + '">' + (hint ? '<span class="muted">' + hint + '</span>' : '') + '</div>';
 }
+// Máximo de puntos seguidos, separado por género (solo los géneros que juegan en esta categoría).
+function camposSeguidos(c) {
+  const campo = function (key, g, txt) {
+    return '<div class="field"><label class="lbl" for="f_' + key + '"><span class="g' + g + '">' + g + '</span> ' + txt + '</label><input id="f_' + key + '" type="number" min="0" inputmode="numeric" data-cfg="' + key + '" value="' + esc(c[key]) + '"></div>';
+  };
+  const hom = c.division !== 'femenino', muj = c.division !== 'open';
+  return '<span class="lbl">Máximo de puntos seguidos</span><div class="grid2">' +
+    (hom ? campo('maxSeguidosHom', 'H', 'Hombres') : '') + (muj ? campo('maxSeguidosMuj', 'M', 'Mujeres') : '') + '</div>' +
+    '<span class="muted">Quien llega a ese número de puntos seguidos descansa un punto (salvo que no haya reemplazo de su nivel). 0 = sin máximo.</span>';
+}
 function selectField(key, lbl, opciones, hint) {
   const v = cfg()[key];
   return '<div class="field"><label class="lbl" for="f_' + key + '">' + lbl + '</label><select id="f_' + key + '" data-cfg="' + key + '">' +
@@ -223,7 +233,7 @@ export function viewSettings() {
     m += '<div class="grid2">' +
       numField('margenVentaja', 'Margen de ventaja (+)', 'Ganando por esto o más: rotación con piezas clave.') +
       numField('margenDesventaja', 'Margen de desventaja (−)', 'Perdiendo por esto o más: descansan las piezas clave.') + '</div>';
-    m += numField('maxSeguidos', 'Máximo de puntos seguidos por jugador', 'Quien llega a este número de puntos seguidos descansa un punto (salvo que no haya reemplazo de su nivel). 0 = sin máximo.');
+    m += camposSeguidos(c);
     m += numField('minPct', 'Mínimo de participación (% de los puntos)', 'Cada convocado juega al menos este % de los puntos jugados, sin pasar de su cuota según su nivel. Con pocos puntos (por ejemplo, con viento) el mínimo baja solo. 0 = sin mínimo.');
     m += '<label class="switch">Se espera terminar por tiempo<input type="checkbox" data-cfg="metaTiempoOn"' + (c.metaTiempoOn ? ' checked' : '') + '></label>';
     if (c.metaTiempoOn) m += numField('metaTiempo', 'Marcador esperado al terminar el tiempo', 'El motor arma el cierre y el medio tiempo pensando en que el partido termina cuando alguien llegue a este número. También se activa desde la pantalla de línea.');

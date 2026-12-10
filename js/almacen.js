@@ -28,9 +28,11 @@ export const DEF_CFG = {
   compModo: 'auto',     // en Competencia: 'auto' (según marcador), 'ataque' o 'fuerte'
   rivalNivel: 'similar', // 'menor', 'similar' o 'mayor'
   crucial: false,       // partido que hay que ganar sí o sí
-  margenVentaja: 4,     // ganando por esto o más: rotación con piezas clave
+  margenVentaja: 3,     // ganando por esto o más: rotación con piezas clave
   margenDesventaja: 6,  // perdiendo por esto o más: descanso de las piezas clave
-  maxSeguidos: 4,       // máximo de puntos seguidos por jugador (0 = sin máximo)
+  maxSeguidosHom: 3,    // máximo de puntos seguidos de cada hombre (0 = sin máximo)
+  maxSeguidosMuj: 4,    // máximo de puntos seguidos de cada mujer (0 = sin máximo)
+  motorVer: 2,          // versión de los valores por defecto del motor (para actualizar datos guardados)
   minPct: 15,           // mínimo de participación: % de los puntos jugados por cada convocado (0 = sin mínimo)
   metaTiempoOn: false,  // ¿se espera terminar por tiempo antes de los puntos para ganar?
   metaTiempo: 12,       // marcador al que se espera llegar si termina por tiempo
@@ -102,6 +104,14 @@ function cargar() {
       // El antiguo "margen para rotar" se reemplaza por los márgenes de ventaja (+4)
       // y desventaja (-6), con los valores por defecto pedidos.
       delete d.cfg.compMargin;
+      // 2026-12-09: el máximo de seguidos se separa por género (hombres 3, mujeres 4) y el
+      // margen de ventaja por defecto pasa de 4 a 3. Si se había cambiado a mano, se respeta.
+      if (!viejo.motorVer) {
+        if (viejo.margenVentaja === 4) d.cfg.margenVentaja = 3;
+        if (viejo.maxSeguidos != null && viejo.maxSeguidos !== 4) { d.cfg.maxSeguidosHom = viejo.maxSeguidos; d.cfg.maxSeguidosMuj = viejo.maxSeguidos; }
+        d.cfg.motorVer = 2;
+      }
+      delete d.cfg.maxSeguidos;
       d.roster = d.roster || [];
       d.roster.forEach(function (p) { if (!Array.isArray(p.ramas)) p.ramas = ramasIniciales(p); });
       d.game = d.game || null;

@@ -17,13 +17,23 @@ const RAIZ = document.getElementById('cartas');
 const CFG_BASE = {
   meta: 15, halfAt: 8, inicio: 'ataque', division: 'open', startRatio: '4M3F', abba: true,
   lineMode: 'competencia', compModo: 'auto', rivalNivel: 'similar', crucial: false,
-  margenVentaja: 4, margenDesventaja: 6, maxSeguidos: 4, minPct: 15
+  margenVentaja: 3, margenDesventaja: 6, maxSeguidosHom: 3, maxSeguidosMuj: 4, minPct: 15, motorVer: 2
 };
 
 /* ---------- datos ---------- */
 function cargar() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (d) {
+      const c0 = d.cfg || {};
+      // 2026-12-09: máximo de seguidos por género y margen de ventaja 3 (se respeta lo cambiado a mano).
+      if (!c0.motorVer) {
+        if (c0.margenVentaja === 4) c0.margenVentaja = 3;
+        if (c0.maxSeguidos != null && c0.maxSeguidos !== 4) { c0.maxSeguidosHom = c0.maxSeguidos; c0.maxSeguidosMuj = c0.maxSeguidos; }
+        delete c0.maxSeguidos; c0.motorVer = 2;
+      }
+      d.cfg = c0;
+    }
     if (d) return { roster: d.roster || [], cfg: Object.assign({}, CFG_BASE, d.cfg || {}), ruta: d.ruta || [], rachaImp: d.rachaImp || MAX_RACHA, paso: d.paso || 'plantel' };
   } catch (e) {}
   return { roster: [], cfg: Object.assign({}, CFG_BASE), ruta: [], rachaImp: MAX_RACHA, paso: 'plantel' };
@@ -187,8 +197,12 @@ function vistaPartido() {
   h += sel('rivalNivel', 'Nivel del rival', { menor: 'Menor que el nuestro', similar: 'Similar', mayor: 'Mayor que el nuestro' });
   h += '<label class="switch">Partido crucial (hay que ganar sí o sí)<input type="checkbox" data-cfk="crucial"' + (c.crucial ? ' checked' : '') + '></label>';
   h += '<div class="grid2">' + num('margenVentaja', 'Margen de ventaja (+)') + num('margenDesventaja', 'Margen de desventaja (−)') + '</div>';
-  h += '<div class="field"><label class="lbl" for="cf-maxSeguidos">Máximo de puntos seguidos por jugador</label><input id="cf-maxSeguidos" type="number" min="0" inputmode="numeric" data-cf="maxSeguidos" value="' + c.maxSeguidos + '">' +
-    '<span class="muted">Quien llega a este número de puntos seguidos descansa un punto (salvo que no haya reemplazo de su nivel). 0 = sin máximo.</span></div>';
+  const segNum = function (k, g, txt) {
+    return '<div class="field"><label class="lbl" for="cf-' + k + '"><span class="g' + g + '">' + g + '</span> ' + txt + '</label><input id="cf-' + k + '" type="number" min="0" inputmode="numeric" data-cf="' + k + '" value="' + c[k] + '"></div>';
+  };
+  const segH = c.division !== 'femenino', segM = c.division !== 'open';
+  h += '<span class="lbl">Máximo de puntos seguidos</span><div class="grid2">' + (segH ? segNum('maxSeguidosHom', 'H', 'Hombres') : '') + (segM ? segNum('maxSeguidosMuj', 'M', 'Mujeres') : '') + '</div>' +
+    '<span class="muted">Quien llega a ese número de puntos seguidos descansa un punto (salvo que no haya reemplazo de su nivel). 0 = sin máximo.</span>';
   h += '<div class="field"><label class="lbl" for="cf-minPct">Mínimo de participación (% de los puntos)</label><input id="cf-minPct" type="number" min="0" max="50" inputmode="numeric" data-cf="minPct" value="' + (c.minPct == null ? 15 : c.minPct) + '">' +
     '<span class="muted">Cada convocado juega al menos este % de los puntos jugados, sin pasar de su cuota según su nivel. 0 = sin mínimo.</span></div>';
   h += '<p class="muted" style="margin:0">Toda línea lleva <b>3 manejos, 2 cortes de avance y 2 cortes de gol</b>.</p>';
@@ -462,7 +476,7 @@ RAIZ.addEventListener('change', function (ev) {
   else if (el.hasAttribute('data-cf')) {
     const k = el.getAttribute('data-cf');
     const n = parseInt(el.value, 10);
-    st.cfg[k] = el.type !== 'number' ? el.value : k === 'minPct' ? Math.min(50, Math.max(0, isNaN(n) ? CFG_BASE[k] : n)) : k === 'maxSeguidos' ? Math.max(0, isNaN(n) ? CFG_BASE[k] : n) : Math.max(1, n || CFG_BASE[k]);
+    st.cfg[k] = el.type !== 'number' ? el.value : k === 'minPct' ? Math.min(50, Math.max(0, isNaN(n) ? CFG_BASE[k] : n)) : (k === 'maxSeguidosHom' || k === 'maxSeguidosMuj') ? Math.max(0, isNaN(n) ? CFG_BASE[k] : n) : Math.max(1, n || CFG_BASE[k]);
     if (k === 'meta') st.cfg.meta = Math.min(Math.max(st.cfg.meta, 5), 21);
     sucio();
   }

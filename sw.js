@@ -3,7 +3,7 @@
 //
 // IMPORTANTE: cada vez que cambies cualquier archivo de la app, sube el número
 // de VERSION. Así los teléfonos saben que hay una versión nueva y la descargan.
-const VERSION = 'p22';
+const VERSION = 'p23';
 // VERSIÓN DE PRUEBAS: nombres propios para no borrar ni pisar la copia de la app real
 // (las dos viven en el mismo dominio).
 const PREFIJO = 'ultiapp-pruebas-';
@@ -44,6 +44,8 @@ const ARCHIVOS = [
   'js/criterio/metricas.js',
   'js/criterio/zonas.js',
   'js/criterio/recomendador.js',
+  'js/criterio/tiempo.js',
+  'js/criterio/aporte.js',
   'js/planillero/acciones.js',
   'js/planillero/asistente.js',
   'js/planillero/elegir.js',

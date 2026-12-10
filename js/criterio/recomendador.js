@@ -17,12 +17,34 @@ import { ev, evaluado } from '../coach/evaluacion.js';
 import { PARAM } from './parametros.js';
 import { ROLES, nivelPunto, nivelAtaque, nivelDefensa, nivelGeneral, piezasClave, n1 } from './metricas.js';
 import { zonaDelMarcador, ZONAS, metaEfectiva } from './zonas.js';
+import { situacionTiempo, momentosClave } from './tiempo.js';
+import { aporteJugador } from './aporte.js';
 
 export const MODOS = {
   competencia: { nombre: 'Competencia', ayuda: 'Decide según el marcador: asegurar el ataque, línea fuerte, rotación con piezas clave (ganando por el margen de ventaja) o descanso de piezas clave (perdiendo por el margen de desventaja). Siempre asegura manejo, corte de avance y corte de gol.' },
   amistoso: { nombre: 'Amistoso', ayuda: 'Rota a todos, pero asegura un buen manejo, un buen corte de avance y un buen corte de gol en cada punto.' },
   entrenamiento: { nombre: 'Entrenamiento', ayuda: 'Rotación pareja: entra quien descansó el punto anterior y lleva menos puntos jugados.' }
 };
+
+// Lo que el motor sabe del punto antes de armar la línea: el tiempo de juego, los
+// momentos clave y la zona del marcador (Competencia).
+//  · Si el partido terminará por tiempo antes de los puntos para ganar, el motor
+//    razona con el marcador esperado (el cierre se adelanta), salvo que el coach haya
+//    fijado uno a mano ("Se espera terminar por tiempo").
+//  · Un momento clave con el marcador parejo pide la línea fuerte.
+export function contextoDelPunto(s, c) {
+  const T = situacionTiempo(s, c);
+  if (T.metaTiempo && !c.metaTiempoOn && T.metaTiempo < (c.pointsToWin || 15)) {
+    c = Object.assign({}, c, { metaTiempoOn: true, metaTiempo: T.metaTiempo, metaAuto: true });
+  }
+  const momentos = momentosClave(s, c, T), decisivo = momentos.filter(function (m) { return m.decisivo; })[0] || null;
+  let zona = null;
+  if ((MODOS[c.lineMode] ? c.lineMode : 'entrenamiento') === 'competencia') {
+    zona = zonaDelMarcador(s.us, s.them, c);
+    if (decisivo && zona.id === 'ataque') zona = { id: 'fuerte', motivo: decisivo.nombre + ' · ' + zona.motivo };
+  }
+  return { cfg: c, tiempo: T, momentos: momentos, decisivo: decisivo, zona: zona };
+}
 
 export function modoActual() { return MODOS[cfg().lineMode] ? cfg().lineMode : 'entrenamiento'; }
 
@@ -37,7 +59,10 @@ const ROLES_ESTRUCTURA = ROLES.filter(function (r) { return r.k !== 'def'; });
 // ctx (opcional) = { roster, cfg } para calcular situaciones hipotéticas sin
 // partido en curso (lo usan las Cartas de juego). Sin ctx se usa la app.
 export function recomendarLinea(s, req, elegidos, ctx) {
-  const c = (ctx && ctx.cfg) || cfg(), ataque = s.offense === 'us', EN_CANCHA = PARAM.EN_CANCHA;
+  const ataque = s.offense === 'us', EN_CANCHA = PARAM.EN_CANCHA;
+  const Z = contextoDelPunto(s, (ctx && ctx.cfg) || cfg());
+  const c = Z.cfg, T = Z.tiempo, momentos = Z.momentos, decisivo = Z.decisivo;
+  const oro = decisivo && decisivo.id === 'oro';
   const modo = MODOS[c.lineMode] ? c.lineMode : 'entrenamiento';
   const lista = ctx ? ctx.roster.filter(function (p) { return !p.noConv; }) : convocados();
   const enLista = function (id) { return lista.some(function (p) { return p.id === id; }); };
@@ -59,9 +84,27 @@ export function recomendarLinea(s, req, elegidos, ctx) {
   function descanso(p) { return s.lastLine.indexOf(p.id) < 0; }
   function pts(p) { return (s.stats[p.id] || {}).pts || 0; }
   function racha(p) { return (s.racha || {})[p.id] || 0; }
-  function desgaste(p, bono) {
-    return (descanso(p) ? bono : 0) - PARAM.CASTIGO_RACHA * Math.max(0, racha(p) - 1) - PARAM.CASTIGO_PUNTOS * pts(p);
+  // Minutos seguidos en cancha: duración de los puntos de su racha actual.
+  function minRacha(p) {
+    const log = s.pointLog || [], r = racha(p);
+    let ms = 0;
+    for (let i = log.length - 1; i >= 0 && i >= log.length - r; i--) ms += log[i].ms || 0;
+    return ms / 60000;
   }
+  function desgaste(p, bono) {
+    return (descanso(p) ? bono : 0) - PARAM.CASTIGO_RACHA * Math.max(0, racha(p) - 1) - PARAM.CASTIGO_PUNTOS * pts(p) -
+      PARAM.CASTIGO_MINUTO * Math.max(0, minRacha(p) - PARAM.MIN_RACHA_LARGA);
+  }
+  // Puntos seguidos que lleva sin jugar (en este tiempo).
+  function esperando(p) {
+    const log = s.pointLog || [], desde = s.half && s.halfPoint ? s.halfPoint : 1;
+    let n = 0;
+    for (let i = log.length - 1; i >= 0 && log[i].point >= desde && log[i].line.indexOf(p.id) < 0; i--) n++;
+    return n;
+  }
+  // Aporte en el partido (evaluación en tiempo real, 0 a 10; 5 = neutro).
+  const modoApp = (ctx && ctx.modoApp) || (store.game && store.game.modo) || 'coach';
+  function aporte(p) { const a = aporteJugador(p.id, s, modoApp); return a ? a.nota : 5; }
   function txtDesgaste(p) {
     if (primerPunto) return '';
     const r = racha(p);
@@ -162,7 +205,7 @@ export function recomendarLinea(s, req, elegidos, ctx) {
       // que no vaya sobre su cuota (si todos los de nota 3 van sobre su cuota, igual uno de ellos).
       let notaTope = PARAM.NOTA_BUENA, porCuota = false;
       if (columnaPorCuota && evitar) {
-        const sobre = function (p) { return pts(p) + 1 > cuotaPct(p) * (jugados + 1) / 100 + PARAM.MARGEN_SOBRE_CUOTA; };
+        const sobre = function (p) { return ptsT(p) + 1 > cuotaPct(p) * (jugados + 1) / 100 + PARAM.MARGEN_SOBRE_CUOTA; };
         const fueraBuenos = cands.filter(function (p) { return !evitar.has(p.id); });
         if (!fueraBuenos.length || fueraBuenos.every(sobre)) {
           const fuera3 = libres.filter(cabe).filter(function (p) { return !evitar.has(p.id) && ev(p)[rol.k] >= PARAM.NOTA_BUENA - 1; });
@@ -269,14 +312,17 @@ export function recomendarLinea(s, req, elegidos, ctx) {
   // Cuota de puntos según la evaluación: cada uno debería jugar una parte de los
   // puntos proporcional a su nivel (dentro de su género si es mixto). Quien va
   // atrasado respecto de su cuota recibe un pequeño empujón (PARAM.EQUIDAD).
-  const jugados = s.puntosJugados != null ? s.puntosJugados : (s.us || 0) + (s.them || 0);
+  // La cuota se cuenta EN CADA TIEMPO: en la segunda mitad se parte de cero, para que
+  // nadie llegue al medio tiempo (o al final) sin haber jugado su parte.
+  const jugados = T.jugadosTramo;
+  function ptsT(p) { return T.ptsTramo[p.id] || 0; }
   const cupoG = c.mixed ? { M: EN_CANCHA / 2, F: EN_CANCHA / 2 } : { M: EN_CANCHA, F: EN_CANCHA };
   const sumaNivel = { M: 0, F: 0 };
   lista.forEach(function (p) { sumaNivel[c.mixed ? genero(p) : 'M'] += nivelGeneral(p); });
   function deficit(p) {
     const g = c.mixed ? genero(p) : 'M';
     if (!sumaNivel[g]) return 0;
-    return cupoG[g] * nivelGeneral(p) / sumaNivel[g] * jugados - pts(p); // > 0: va atrasado
+    return cupoG[g] * nivelGeneral(p) / sumaNivel[g] * jugados - ptsT(p); // > 0: va atrasado (en este tiempo)
   }
   // Mínimo de participación (cfg.minPct: % de los puntos jugados, 0 = sin mínimo).
   // Es un ritmo, no una cantidad fija: en cada punto, cada jugador debería llevar al menos
@@ -288,8 +334,9 @@ export function recomendarLinea(s, req, elegidos, ctx) {
   //     mayoría (por ejemplo, un hombre en un punto de 4 hombres; en open, cualquier
   //     defensa), fuera de la zona "línea fuerte". Entra uno por punto, el de menor nivel,
   //     y el resto de su género se elige pensando en compensarlo (mejores defensores).
-  //  2) URGENCIA (segunda mitad): si lo que falta ya no alcanza con las oportunidades que
-  //     quedan (deuda × 2 ≥ puntos que quedan como mínimo), entra aunque no sea el punto ideal.
+  //  2) URGENCIA (en cada tiempo): si lo que falta ya no alcanza con los puntos que quedan
+  //     para cerrar este tiempo (por marcador o por reloj), entra aunque no sea el punto ideal.
+  //  Como la cuota, el mínimo se cuenta en cada tiempo por separado.
   const minPct = Math.min(100, Math.max(0, parseFloat(c.minPct) || 0));
   function cuotaPct(p) { // % de los puntos que le corresponde según su nivel (dentro de su género)
     const g = c.mixed ? genero(p) : 'M';
@@ -298,27 +345,51 @@ export function recomendarLinea(s, req, elegidos, ctx) {
   function minimoDe(p) { return Math.floor(Math.min(minPct, cuotaPct(p)) * (jugados + 1) / 100 + 1e-9); }
   let compensar = null; // género cuyo resto de la línea se refuerza en defensa
   function minimoParticipacion() {
-    if (!minPct) return;
-    const meta = metaEfectiva(c), lider = Math.max(s.us || 0, s.them || 0);
-    const quedan = Math.max(1, meta - lider);
-    const deudores = libres.concat(cansados).filter(function (p) { return pts(p) < minimoDe(p); });
-    if (!deudores.length) return;
-    const deuda = deudores.reduce(function (t, p) { return t + minimoDe(p) - pts(p); }, 0);
+    // En un momento clave con el marcador parejo (gol de oro, cerrar el medio, cierre por
+    // tiempo) juega la línea fuerte: la cuota y el mínimo se recuperan en los otros puntos.
+    if (decisivo) return;
+    // Puntos que quedan en este tiempo (estimados por marcador y reloj).
+    const quedan = T.restantes;
+    const txtTramo = T.tramo === 1 ? '1.er tiempo' : '2.º tiempo';
     function rolPara(p) {
       return ['av', 'gol', 'man'].filter(function (r) { return faltan(r) > 0 && (r !== 'man' || ev(p).man >= PARAM.NOTA_PERFIL_MANEJO); })
         .sort(function (a, b) { return ev(p)[b] - ev(p)[a]; })[0];
     }
-    function entra(p, texto) {
+    function entra(p, texto, cabeza) {
       const rol = rolPara(p); if (!rol) return false;
       roles[p.id] = rol;
-      tomar(p, NOMBRE_POS[rol] + ' (nota ' + ev(p)[rol] + ') · Mínimo de participación (' + minPct + ' % de los puntos): lleva ' + pts(p) + ' de ' + jugados + (jugados === 1 ? ' punto' : ' puntos') + texto);
+      tomar(p, NOMBRE_POS[rol] + ' (nota ' + ev(p)[rol] + ') · ' + (cabeza || 'Mínimo de participación (' + minPct + ' % de los puntos)') + ': lleva ' + ptsT(p) + ' de ' + jugados + (jugados === 1 ? ' punto' : ' puntos') + (T.tramo === 2 ? ' del 2.º tiempo' : '') + texto);
       return true;
     }
+    // 0) CUOTA DEL TIEMPO: quien va atrasado respecto de su cuota y, con los puntos que
+    //    quedan para cerrar este tiempo, ya no la alcanzaría si sigue esperando, entra ahora.
+    //    Objetivo = su cuota × los puntos que tendrá este tiempo (jugados + los que quedan).
+    const objetivo = function (p) { return Math.floor(cuotaPct(p) / 100 * (jugados + quedan) * PARAM.CUOTA_OBJETIVO + 1e-9); };
+    //    También entra quien va bajo su cuota y lleva demasiados puntos esperando (PARAM.ESPERA_MAX).
+    const atrasados = libres.concat(cansados).filter(function (p) {
+      const falta = objetivo(p) - ptsT(p);
+      return falta > 0 && (falta * PARAM.FACTOR_URGENCIA_CUOTA >= quedan || (PARAM.ESPERA_MAX && esperando(p) >= PARAM.ESPERA_MAX));
+    });
+    if (PARAM.CUOTA_POR_TIEMPO && atrasados.length) {
+      const deudaC = atrasados.reduce(function (t, p) { return t + objetivo(p) - ptsT(p); }, 0);
+      let cupo = Math.min(Math.max(1, Math.ceil(deudaC / quedan)), EN_CANCHA - sel.length - 1);
+      let entraron = 0;
+      atrasados.sort(function (a, b) { return ((objetivo(b) - ptsT(b)) - (objetivo(a) - ptsT(a))) || (ptsT(a) - ptsT(b)) || (nivelGeneral(a) - nivelGeneral(b)); })
+        .forEach(function (p) {
+          if (cupo > 0 && cabe(p) && entra(p, '; le corresponden unos ' + objetivo(p) + ' de los ~' + (jugados + quedan) + ' puntos del ' + txtTramo + ' y quedan unos ' + quedan, 'Cuota del ' + txtTramo + ' (' + Math.round(cuotaPct(p)) + ' % según su nivel)')) { cupo--; entraron++; }
+        });
+      if (entraron) return;
+    }
+    if (!minPct) return;
+    const deudores = libres.concat(cansados).filter(function (p) { return ptsT(p) < minimoDe(p); });
+    if (!deudores.length) return;
+    const deuda = deudores.reduce(function (t, p) { return t + minimoDe(p) - ptsT(p); }, 0);
     // 2) Urgencia
-    if (lider >= Math.ceil(meta / 2) && deuda * PARAM.FACTOR_URGENCIA >= quedan) {
+    if (deuda * PARAM.FACTOR_URGENCIA >= quedan) {
       let cupo = Math.min(Math.ceil(deuda / quedan), EN_CANCHA - sel.length - 1);
-      deudores.slice().sort(function (a, b) { return (pts(a) - pts(b)) || (descanso(b) - descanso(a)) || (nivelGeneral(b) - nivelGeneral(a)); })
-        .forEach(function (p) { if (cupo > 0 && cabe(p) && entra(p, ' · quedan pocos puntos')) cupo--; });
+      const txtQ = ' · quedan unos ' + quedan + (quedan === 1 ? ' punto' : ' puntos') + (T.tramo === 1 ? ' para el medio tiempo' : ' en el partido');
+      deudores.slice().sort(function (a, b) { return (ptsT(a) - ptsT(b)) || (descanso(b) - descanso(a)) || (nivelGeneral(b) - nivelGeneral(a)); })
+        .forEach(function (p) { if (cupo > 0 && cabe(p) && entra(p, txtQ)) cupo--; });
       return;
     }
     // 1) Oportunidad: defensa, mayoría de su género, partido no apretado.
@@ -328,7 +399,7 @@ export function recomendarLinea(s, req, elegidos, ctx) {
     const mayoria = function (p) { return !req || !c.mixed || req[genero(p)] > EN_CANCHA / 2; };
     const opciones = deudores.filter(function (p) {
       return cabe(p) && (mayoria(p) || req[genero(p)] - 1 >= PARAM.ACOMPANANTES_FUERTES);
-    }).sort(function (a, b) { return (mayoria(b) - mayoria(a)) || (pts(a) - pts(b)) || (nivelGeneral(a) - nivelGeneral(b)); });
+    }).sort(function (a, b) { return (mayoria(b) - mayoria(a)) || (ptsT(a) - ptsT(b)) || (nivelGeneral(a) - nivelGeneral(b)); });
     const p = opciones[0];
     if (!p) return;
     const g = genero(p), nG = req && c.mixed ? req[g] : null, txtG = nG ? ' con ' + nG + (g === 'F' ? ' mujeres' : ' hombres') : '';
@@ -343,7 +414,7 @@ export function recomendarLinea(s, req, elegidos, ctx) {
   // Cada criterio define: estructura (columna vertical), puntaje y motivo.
   let resumen, zona = null, plan;
   if (modo === 'competencia') {
-    zona = zonaDelMarcador(s.us, s.them, c);
+    zona = Z.zona; // con el momento clave ya considerado (contextoDelPunto)
     resumen = 'Competencia · ' + ZONAS[zona.id].nombre + ' · ' + zona.motivo;
     const B = PARAM.BONO_DESCANSO;
 
@@ -375,12 +446,12 @@ export function recomendarLinea(s, req, elegidos, ctx) {
 
     } else if (zona.id === 'fuerte') {
       plan = { estructura: function () { asegurarEstructura(false); },
-        puntaje: function (p) { return nivelGeneral(p) + desgaste(p, B.fuerte); },
+        puntaje: function (p) { return nivelGeneral(p) + desgaste(p, B.fuerte) + PARAM.PESO_APORTE * (aporte(p) - 5) / 5; },
         motivo: function (p) { return textoNivel(p, nivelGeneral(p), 'general'); } };
 
     } else if (ataque) { // asegurar el ataque, punto en que recibimos: lo mejor para atacar
       plan = { estructura: function () { asegurarEstructura(false); },
-        puntaje: function (p) { return nivelAtaque(p) + desgaste(p, B.ataque); },
+        puntaje: function (p) { return nivelAtaque(p) + desgaste(p, B.ataque) + PARAM.PESO_APORTE * (aporte(p) - 5) / 5; },
         motivo: function (p) { return textoNivel(p, nivelAtaque(p), 'en ataque'); } };
 
     } else {
@@ -408,11 +479,18 @@ export function recomendarLinea(s, req, elegidos, ctx) {
   // Máximo de puntos seguidos por jugador cuando el partido va apretado (zonas
   // en todas las zonas del marcador): quien llegó al máximo descansa este punto,
   // salvo que no haya reemplazo de su nivel.
-  const maxSeg = Math.max(0, parseInt(c.maxSeguidos, 10) || 0);
-  if (zona && maxSeg > 0) {
-    cansados = libres.filter(function (p) { return racha(p) >= maxSeg; });
-    libres = libres.filter(function (p) { return racha(p) < maxSeg; });
+  // El máximo es distinto para hombres y mujeres (cfg.maxSeguidosHom / maxSeguidosMuj).
+  // En el gol de oro no hay máximo: juega la mejor línea.
+  const leerMax = function (v) { return Math.max(0, parseInt(v, 10) || 0); };
+  const maxH = leerMax(c.maxSeguidosHom != null ? c.maxSeguidosHom : c.maxSeguidos);
+  const maxM = leerMax(c.maxSeguidosMuj != null ? c.maxSeguidosMuj : c.maxSeguidos);
+  const maxDe = function (p) { return genero(p) === 'F' ? maxM : maxH; };
+  const llego = function (p) { return maxDe(p) > 0 && racha(p) >= maxDe(p); };
+  if (zona && !oro) {
+    cansados = libres.filter(llego);
+    libres = libres.filter(function (p) { return !llego(p); });
   }
+  const txtMax = c.mixed ? 'H ' + (maxH || '—') + ' · M ' + (maxM || '—') : String(maxDe(lista[0] || {}) || '—');
   if (plan.estructura) plan.estructura();
   minimoParticipacion();
   completar(plan.puntaje, plan.motivo);
@@ -420,7 +498,8 @@ export function recomendarLinea(s, req, elegidos, ctx) {
     libres = libres.concat(cansados);
     completar(plan.puntaje, plan.motivo, NOTA_RESCATE);
   }
-  if (cansados.length) resumen += ' · descansan ' + cansados.length + ' por el máximo de ' + maxSeg + ' seguidos';
+  if (cansados.length) resumen += ' · descansan ' + cansados.length + ' por el máximo de seguidos (' + txtMax + ')';
+  if (oro) resumen += ' · gol de oro: la mejor línea, sin máximo de seguidos ni mínimo de participación';
 
   function rotacionTxt(p) {
     if (primerPunto) return 'Primer punto: rotación por número';
@@ -428,7 +507,7 @@ export function recomendarLinea(s, req, elegidos, ctx) {
   }
 
   const sinEvaluar = lista.filter(function (p) { return !evaluado(p); }).length;
-  return { ids: sel, resumen: resumen, motivos: motivos, roles: roles, principales: principales, descansanMax: cansados.map(function (p) { return p.id; }), sinEvaluar: sinEvaluar, modo: modo, zona: zona && zona.id };
+  return { ids: sel, resumen: resumen, motivos: motivos, roles: roles, principales: principales, descansanMax: cansados.map(function (p) { return p.id; }), momentos: momentos, tiempo: T, sinEvaluar: sinEvaluar, modo: modo, zona: zona && zona.id };
 }
 
 // Rotación: los principales (4 hombres y 4 mujeres de mayor nivel general; en open, 7).

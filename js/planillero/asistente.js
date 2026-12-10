@@ -8,6 +8,7 @@ import { esc } from '../util/formato.js';
 import { quienSaca } from './pull.js';
 import { ui } from '../ui.js';
 import { cambio } from './llamados.js';
+import { htmlMomentos } from './linea.js';
 
 function lineaEnCancha(s) {
   return '<div class="linea-chips">' + s.line.map(function (id) {
@@ -22,6 +23,7 @@ export function viewAsistentePull(s) {
   let h = '<div class="scr">';
   h += '<div class="paso-h ' + (ataque ? 'us' : 'th') + '"><span class="disp">' + (ataque ? 'ATAQUE' : 'DEFENSA') + '</span><span>' +
     (saca === 'us' ? esc(c.club) + ' saca el pull' : esc(c.rival) + ' saca el pull') + '</span></div>';
+  h += htmlMomentos(s);
   h += '<span class="lbl">En cancha</span>' + lineaEnCancha(s);
   h += '<button class="hang-big disp" data-a="pullAsis">▶ PULL<br><small>Toca cuando salga el disco</small></button>';
   h += '<p class="muted" style="margin:0;text-align:center">Desde aquí se cuentan los minutos de cada jugador' + (s.point === 1 ? ' y parte el reloj del partido' : '') + '.</p>';

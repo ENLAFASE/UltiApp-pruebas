@@ -37,7 +37,7 @@ export const MODALIDADES = {
 
 // Márgenes efectivos, ajustados por el nivel del rival y si el partido es crucial.
 export function margenes(c) {
-  let v = Math.max(1, c.margenVentaja || 4);
+  let v = Math.max(1, c.margenVentaja || 3);
   if (c.rivalNivel === 'mayor') v += PARAM.AJUSTE_RIVAL_MAYOR;
   if (c.rivalNivel === 'menor') v += PARAM.AJUSTE_RIVAL_MENOR;
   if (c.crucial) v += PARAM.AJUSTE_CRUCIAL;

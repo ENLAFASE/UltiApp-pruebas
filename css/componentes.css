@@ -143,6 +143,20 @@ tr:last-child td{border-bottom:none}
 .cuenta b.warn{color:var(--warn)}
 .aviso{flex:none;background:var(--warn-soft);border:1px solid var(--warn);border-radius:10px;padding:6px 10px;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:40px}
 .aviso.info{background:var(--us-soft);border-color:var(--us)}
+/* Momentos clave (cerrar el medio, gol de oro, cierre por tiempo) */
+.aviso.clave{font-size:14px;font-weight:700;line-height:1.2;padding:4px 10px;min-height:0;background:var(--acc-soft,var(--warn-soft));border-color:var(--acc,var(--warn))}
+.aviso.clave span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet .aviso.clave span{white-space:normal}
+.aviso.clave b{font-weight:700}
+.aviso.clave.decisivo{border-width:2px}
+.aviso.why.con-clave{border-color:var(--warn)}
+.aviso.why .clave-in{color:var(--ink);font-weight:700}
+/* Aporte en el partido (0 a 10) */
+.ap{display:inline-block;min-width:2.4em;text-align:center;border-radius:6px;padding:1px 4px;font-weight:700;font-variant-numeric:tabular-nums}
+.ap-alto{background:var(--us);color:#fff}
+.ap-bien{background:var(--us-soft);color:var(--ink)}
+.ap-neutro{background:transparent;color:var(--ink)}
+.ap-bajo{background:var(--warn-soft);color:var(--ink);border:1px solid var(--warn)}
 
 /* Sugerencia de línea y su explicación */
 /* Información de la línea marcada (ocupa el lugar de "Sugerir") */

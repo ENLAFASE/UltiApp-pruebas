@@ -151,6 +151,8 @@ export function derive() {
       if (s.racha[id] === s.pointLog.length - 1 - i && linea.indexOf(id) >= 0) s.racha[id]++;
     });
   }
+  // Minutos de juego transcurridos (el motor los usa para estimar cuánto queda).
+  s.minutos = elapsed() / 60000;
   // Timeout en curso: el último evento es un timeout que aún no se reanuda.
   s.timeout = (s.last && s.last.type === 'timeout' && !s.last.fin && !s.ended) ? s.last : null;
   return s;

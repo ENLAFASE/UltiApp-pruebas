@@ -46,7 +46,11 @@ export const PARAM = {
 
   /* ---------- 5. Reparto de puntos ---------- */
   EQUIDAD: 0.60,          // empujón por cada punto que alguien va atrasado respecto de su cuota (proporcional a su nivel)
-  FACTOR_URGENCIA: 2,     // mínimo de puntos: urgencia si (puntos que faltan × esto) ≥ puntos que quedan
+  CUOTA_POR_TIEMPO: true, // la cuota de cada jugador se busca en cada tiempo (no solo al final)
+  CUOTA_OBJETIVO: 1,      // fracción de la cuota que se asegura en cada tiempo
+  FACTOR_URGENCIA_CUOTA: 2, // entra si (lo que le falta de su cuota × esto) ≥ puntos que quedan en el tiempo
+  ESPERA_MAX: 4,          // quien va bajo su cuota y lleva estos puntos seguidos sin jugar, entra (0 = sin límite)
+  FACTOR_URGENCIA: 3,     // mínimo de puntos: urgencia si (puntos que faltan × esto) ≥ puntos que quedan en este tiempo
   COMPENSACION: 1.0,      // si entra alguien por el mínimo con mayoría de su género: premio al nivel del resto de su género
   ACOMPANANTES_FUERTES: 2, // de menor nivel en minoría de su género: cuántos de su género deben acompañarlo
 
@@ -54,6 +58,14 @@ export const PARAM = {
   INICIO_PUNTOS: 4,       // si se han jugado menos de estos puntos en total: "inicio del partido"
   CIERRE_PUNTOS: 3,       // si algún equipo está a esta distancia de la meta: "cierre"
   PAREJO: 1,              // diferencia que se considera partido parejo
+
+  /* ---------- Tiempo de juego y momentos clave (ver tiempo.js) ---------- */
+  MIN_POR_PUNTO: 4.3,     // minutos por punto al inicio, antes de conocer el ritmo del partido
+  PAREJO_MOMENTO: 2,      // en un momento clave, con esta diferencia o menos se pone la línea fuerte
+  PUNTOS_CIERRE_TIEMPO: 2, // "cierre por tiempo": cuando quedan los minutos de unos 2 puntos
+  MIN_RACHA_LARGA: 7,     // desgaste: minutos seguidos en cancha desde los que se castiga
+  CASTIGO_MINUTO: 0.08,   // castigo por cada minuto seguido sobre ese número
+  PESO_APORTE: 0.3,       // cuánto pesa el aporte en el partido (evaluación en tiempo real) en la línea fuerte y el ataque
   AJUSTE_RIVAL_MAYOR: 2,  // contra un rival mayor, el margen para rotar sube en esto
   AJUSTE_RIVAL_MENOR: -1, // contra un rival menor, baja en esto
   AJUSTE_CRUCIAL: 2,      // en un partido crucial, el margen para rotar sube en esto

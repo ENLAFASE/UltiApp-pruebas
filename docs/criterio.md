@@ -184,3 +184,41 @@ Tres ajustes:
 Resultado simulado (4.500 partidos por nivel de rival, 3 semillas): distancia 4,6 → 2,6; Diego 52 % → 44,5 % y Enzo 50 % → 44 % (cuotas 43 % y 41 %); Max 14,5 % → 22 %, Moska 17 % → 21 %, Milton 13 % → 17 %. Partidos ganados sin cambio (rival similar 47,5 % → 49,0 %) y el núcleo sigue descansado para el ataque. Con el plantel anterior: 3,7 → 2,3. Un mínimo de participación de 20 % (en Ajustes) lo baja a 2,3.
 
 Pendiente: Kevin (+6) y Max (−5). La cuota se calcula con el nivel general, pero la línea necesita 3 manejos: Kevin (manejo 5, nivel general bajo) hace más falta de lo que dice su cuota; Max no tiene nota 4 en ninguna posición. Preguntar al cuerpo técnico si la cuota debería considerar la posición.
+
+## 17. Tiempo de juego, cuota por tiempo, momentos clave y aporte (2026-12-09)
+
+**¿Usaba el motor el tiempo de juego?** Hasta ahora, casi nada. El motor razonaba con el marcador; el reloj solo entraba si el coach activaba a mano "Se espera terminar por tiempo" (`cfg.metaTiempo`). Los minutos jugados se mostraban en pantalla, pero el motor no los usaba. El simulador tampoco tenía minutos: imitaba el fin por tiempo con un tope de puntos al azar (15 a 27).
+
+**Ahora** (`js/criterio/tiempo.js`, `situacionTiempo`):
+- Con el reloj (`s.minutos`, que calcula `derive()`), el motor sabe en qué tiempo va, el ritmo del partido (minutos por punto; 4,3 al inicio, `PARAM.MIN_POR_PUNTO`) y cuántos puntos quedan, aprox., para cerrar ese tiempo: por marcador (a 8 o a 15) o por reloj (50' o 100'), lo que llegue primero.
+- Si hay duración total (`cfg.hardCap`), estima a qué marcador se llegará cuando se cumpla el tiempo, y con eso adelanta el cierre del partido (en pantalla, "⏱ ~13"). Si el coach fijó el marcador a mano, se respeta.
+- Desgaste por minutos: además de los puntos seguidos, resta un poco por cada minuto seguido en cancha sobre 7 (`PARAM.MIN_RACHA_LARGA`, `PARAM.CASTIGO_MINUTO`).
+
+**Cuota en cada tiempo.** La cuota (proporcional al nivel, dentro del género) ahora se cuenta por separado en el 1.er y en el 2.º tiempo; en la segunda mitad se parte de cero. Además:
+- Quien va bajo su cuota del tiempo y, con los puntos que quedan, ya no la alcanzaría si sigue esperando, entra (`PARAM.FACTOR_URGENCIA_CUOTA` 2).
+- Quien va bajo su cuota y lleva 4 puntos seguidos sin jugar en ese tiempo, entra (`PARAM.ESPERA_MAX` 4).
+- El mínimo de participación (`cfg.minPct`) también se cuenta por tiempo, y su urgencia ya no espera la segunda mitad.
+
+**Momentos clave** (`momentosClave`), señalados en Asistente y Coach (pantalla de línea y antes del pull), con el texto completo en "¿Por qué?":
+- *Punto para cerrar el medio:* alguien está a un gol de 8.
+- *Último punto del 1.er tiempo:* el reloj llegará a los 50' durante este punto.
+- *Gol de oro:* 14-14, o empate con el tiempo cumplido.
+- *Cierre por tiempo:* quedan los minutos de unos 2 puntos y la diferencia es de 2 o menos.
+
+Con una diferencia de 2 o menos (`PARAM.PAREJO_MOMENTO`), el momento es **decisivo**: el motor pone la línea fuerte y ese punto no fuerza entradas por cuota ni por mínimo (se recuperan en los otros puntos). En el gol de oro tampoco rige el máximo de seguidos.
+
+**Máximo de seguidos por género:** `cfg.maxSeguidosHom` (3) y `cfg.maxSeguidosMuj` (4), en Ajustes → Motor de sugerencia y en Cartas. El margen de ventaja por defecto pasa a 3. Los datos guardados con los valores anteriores por defecto (4 y 4) se actualizan solos; si se habían cambiado a mano, se respetan (`cfg.motorVer`).
+
+**Aporte en el partido** (`js/criterio/aporte.js`): nota de 0 a 10 (5 = neutro) con lo que cada jugador lleva en el partido.
+- Asistente: goles, asistencias, intercepciones, turnovers y +/- (puntos ganados menos perdidos en cancha), repartidos entre puntos y minutos jugados.
+- Coach: además pases, recepciones, drops, stalls y pulls (`PESOS_APORTE`).
+- Con pocos puntos la nota se acerca a 5.
+- Se ve en el Resumen (columna Aporte) y en la información de la línea.
+- El motor la usa con un peso pequeño (`PARAM.PESO_APORTE` 0,3) en línea fuerte y en los ataques de "asegurar el ataque".
+
+**Simulación** (`sim8.mjs`, plantel del 2026-12-09):
+- Modelo: partidos de 100 minutos, 1.500 por versión y semilla. Cada punto dura 2 minutos más un tiempo exponencial de media 2,4 (unos 23 puntos por partido). Medio tiempo a 8 o al terminar el punto pasados los 50'; fin a 15 o al terminar el punto pasados los 100'; empate al cumplirse el tiempo = gol de oro.
+- Distancia media a la cuota: 3,6 → 2,9. En el 1.er tiempo baja de 4,0 a 2,6 y en el 2.º de 5,8 a 4,0.
+- Milton pasa de 15 % a 20 % (1.er tiempo: 11 % → 19 %) y Papalote de 14 % a 19 % (1.er tiempo: 7,5 % → 18 %). Su primera entrada llega en el punto 5-6, antes del 7-9.
+- Victorias iguales o un poco mejores.
+- En los momentos decisivos, la línea es más fuerte: nivel 3,8-3,9, frente a 3,6-3,7 en la versión publicada.

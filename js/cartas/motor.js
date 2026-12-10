@@ -73,13 +73,20 @@ export function generarCartas(roster, c) {
     const medio = e.d && ((e.d === 'us' && e.a === halfAt && e.b < halfAt) || (e.d === 'them' && e.b === halfAt && e.a < halfAt));
     e.medio = !!medio;
     e.segunda = Math.max(e.a, e.b) >= halfAt;
+    // Puntos de cada uno en este tiempo (la cuota se cuenta en cada tiempo por separado).
+    e.ptsT = {}; e.jT = 0;
+    if (prev && !(e.segunda && !prev.segunda)) {
+      Object.keys(prev.ptsT).forEach(function (id) { e.ptsT[id] = prev.ptsT[id]; });
+      prev.linea.forEach(function (id) { e.ptsT[id] = (e.ptsT[id] || 0) + 1; });
+      e.jT = prev.jT + 1;
+    }
     e.ataque = !e.d ? empiezaAtaque : medio ? !empiezaAtaque : e.d === 'them';
     e.ratio = ratioDelPunto(c, e.a + e.b);
     e.zona = zonaDelMarcador(e.a, e.b, ctx.cfg).id;
     const s = {
       us: e.a, them: e.b, offense: e.ataque ? 'us' : 'them',
       lastLine: prev ? prev.linea : [],
-      stats: {}, racha: e.racha
+      stats: {}, racha: e.racha, half: e.segunda, ptsTramo: e.ptsT, jugadosTramo: e.jT
     };
     Object.keys(e.pts).forEach(function (id) { s.stats[id] = { pts: e.pts[id] }; });
     const rec = recomendarLinea(s, cupos(e.ratio), [], ctx);

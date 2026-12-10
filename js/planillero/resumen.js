@@ -7,6 +7,7 @@ import { esc, fmt } from '../util/formato.js';
 import { header } from './marcador.js';
 import { escudo } from './encabezado.js';
 import { modoApp } from '../modos.js';
+import { celdaAporte } from './linea.js';
 
 // Planillero: tabla simple (gol, asistencia, intercepción) para un equipo.
 function tablaBasica(titulo, filas, stats) {
@@ -60,12 +61,13 @@ export function viewSummary(extra) {
     }).join('') + '</div>';
     // En Asistente no hay pases (no se registra jugada a jugada).
     const conPases = modo === 'coach';
-    h += '<div class="tbl-wrap fija"><table><thead><tr><th>Jugador</th><th>Pts</th><th>Min</th><th>Gol</th><th>Ast</th>' + (conPases ? '<th>Pases</th>' : '') + '<th>Turn</th><th>' + (conPases ? 'Blk' : 'Int') + '</th></tr></thead><tbody>';
+    h += '<div class="tbl-wrap fija"><table><thead><tr><th>Jugador</th><th>Pts</th><th>Min</th><th>Gol</th><th>Ast</th>' + (conPases ? '<th>Pases</th>' : '') + '<th>Turn</th><th>' + (conPases ? 'Blk' : 'Int') + '</th><th>Aporte</th></tr></thead><tbody>';
     rows.forEach(function (p) {
       const x = s.stats[p.id];
-      h += '<tr><td>' + esc(label(p.id)) + '</td><td>' + x.pts + '</td><td>' + Math.round((x.ms || 0) / 60000) + '</td><td>' + x.goals + '</td><td>' + x.ast + '</td>' + (conPases ? '<td>' + x.comp + '</td>' : '') + '<td>' + (x.thr + x.drop + x.stall) + '</td><td>' + x.blk + '</td></tr>';
+      h += '<tr><td>' + esc(label(p.id)) + '</td><td>' + x.pts + '</td><td>' + Math.round((x.ms || 0) / 60000) + '</td><td>' + x.goals + '</td><td>' + x.ast + '</td>' + (conPases ? '<td>' + x.comp + '</td>' : '') + '<td>' + (x.thr + x.drop + x.stall) + '</td><td>' + x.blk + '</td><td>' + celdaAporte(p.id, s, modo) + '</td></tr>';
     });
-    h += '</tbody></table></div><p class="muted" style="margin:0">' + (conPases ? 'Turn suma throwaways, drops y stalls.' : 'Pts = puntos jugados · Min = minutos jugados · Int = intercepciones.') + '</p>';
+    h += '</tbody></table></div><p class="muted" style="margin:0">' + (conPases ? 'Turn suma throwaways, drops y stalls.' : 'Pts = puntos jugados · Min = minutos jugados · Int = intercepciones.') +
+      ' Aporte = nota de 0 a 10 de lo que lleva en el partido (5 = neutro): ' + (conPases ? 'goles, asistencias, blocks, pases, recepciones, turnovers, pulls' : 'goles, asistencias, intercepciones, turnovers') + ' y +/- (puntos ganados menos perdidos en cancha), según puntos y minutos jugados.</p>';
   }
 
   // Asistente: sin pulls ni llamados (no se registran en este modo).

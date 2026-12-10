@@ -5,7 +5,8 @@ import { ui } from '../ui.js';
 import { ratioFor, reqCounts, ratioText, tiempoCumplido } from '../modelos/partido.js';
 import { P, label, porNumero, htmlBoton } from '../modelos/jugador.js';
 import { esc } from '../util/formato.js';
-import { recomendarLinea, convocados, MODOS, modoActual } from '../criterio/recomendador.js';
+import { recomendarLinea, convocados, MODOS, modoActual, contextoDelPunto } from '../criterio/recomendador.js';
+import { aporteJugador } from '../criterio/aporte.js';
 import { metricasLinea, nivelPunto, n1 } from '../criterio/metricas.js';
 import { zonaDelMarcador, ZONAS } from '../criterio/zonas.js';
 
@@ -51,6 +52,9 @@ export function modalPorQue() {
   const k = ui.sug; if (!k) return '';
   let h = '<h2 class="h2 disp">¿Por qué esta línea?</h2><p style="margin:0"><b>' + esc(k.resumen) + '</b></p>';
   if (k.zona) h += '<p class="muted" style="margin:0">' + esc(ZONAS[k.zona].ayuda) + '</p>';
+  (k.momentos || []).forEach(function (m) {
+    h += '<div class="aviso clave' + (m.decisivo ? ' decisivo' : '') + '"><span><b>⚑ ' + esc(m.nombre) + '.</b> ' + esc(m.texto) + (m.decisivo ? ' Con el marcador parejo, el motor pone la línea fuerte.' : '') + '</span></div>';
+  });
   h += '<div class="stack" style="gap:6px">';
   k.ids.forEach(function (id) {
     h += '<div class="item"><span><b>' + esc(label(id)) + '</b><br><span class="muted">' + esc(k.motivos[id] || '') + '</span></span></div>';
@@ -58,6 +62,21 @@ export function modalPorQue() {
   h += '</div>';
   if (k.sinEvaluar) h += '<p class="muted" style="margin:0">' + k.sinEvaluar + ' convocado(s) sin evaluar cuentan como nivel 3. Evalúalos en la pestaña Plantel.</p>';
   return h + '<button class="btn full" data-a="closeModal">Cerrar</button>';
+}
+
+// Momentos clave del punto (cerrar el medio, gol de oro, cierre por tiempo...).
+// Se muestran en Asistente y Coach, en la pantalla de línea y antes del pull.
+export function htmlMomentos(s) {
+  const ms = contextoDelPunto(s, cfg()).momentos;
+  return ms.map(function (m) {
+    return '<div class="aviso clave' + (m.decisivo ? ' decisivo' : '') + '" title="' + esc(m.texto) + '"><span>⚑ ' + esc(m.corto || m.nombre) + '</span></div>';
+  }).join('');
+}
+
+// Aporte en el partido (0 a 10), para tablas.
+export function celdaAporte(id, s, modo) {
+  const a = aporteJugador(id, s, modo);
+  return a ? '<span class="ap ' + a.nivel.clase + '" title="' + esc(a.nivel.txt + ' · ' + a.detalle) + '">' + a.nota.toFixed(1) + '</span>' : '<span class="muted">—</span>';
 }
 
 /* ---------- información de la línea marcada ---------- */
@@ -83,12 +102,13 @@ export function modalInfoLinea(s) {
   if (m.sinManejo) h += '<div class="aviso">Ojo: nadie en la línea tiene manejo 3 o más.</div>';
   else if (m.faltan.length) h += '<div class="aviso">Sin nota 4+ en: ' + m.faltan.map(function (k) { return { man: 'manejo', av: 'corte de avance', gol: 'corte de gol' }[k]; }).join(', ') + '.</div>';
   h += '<p class="muted" style="margin:0">Desgaste: ' + m.seguidos + ' jugaron el punto anterior · ' + n1(m.pts) + ' puntos y ' + minutos(m.min * 60000) + ' min en promedio' + (m.rachaMax >= 2 ? ' · racha máxima ' + m.rachaMax + ' puntos seguidos' : '') + '.</p>';
-  h += '<div class="tbl-wrap"><table><thead><tr><th>Jugador</th><th>Nivel</th><th>Pts</th><th>Min</th><th>Seguidos</th></tr></thead><tbody>';
+  const modo = (store.game && store.game.modo) || 'coach';
+  h += '<div class="tbl-wrap"><table><thead><tr><th>Jugador</th><th>Nivel</th><th>Pts</th><th>Min</th><th>Seguidos</th><th>Aporte</th></tr></thead><tbody>';
   jug.forEach(function (p) {
     const st = s.stats[p.id] || {};
-    h += '<tr><td>' + esc(label(p.id)) + '</td><td>' + n1(nivelPunto(p, ataque)) + '</td><td>' + (st.pts || 0) + '</td><td>' + minutos(st.ms) + '</td><td>' + ((s.racha || {})[p.id] || 0) + '</td></tr>';
+    h += '<tr><td>' + esc(label(p.id)) + '</td><td>' + n1(nivelPunto(p, ataque)) + '</td><td>' + (st.pts || 0) + '</td><td>' + minutos(st.ms) + '</td><td>' + ((s.racha || {})[p.id] || 0) + '</td><td>' + celdaAporte(p.id, s, modo) + '</td></tr>';
   });
-  h += '</tbody></table></div>';
+  h += '</tbody></table></div><p class="muted" style="margin:0">Aporte: nota de 0 a 10 según lo que lleva en este partido (5 = neutro).</p>';
   return h + '<button class="btn full" data-a="closeModal">Cerrar</button>';
 }
 
@@ -120,22 +140,25 @@ export function viewLine(s) {
   h += '</div>';
 
   if (s.half && s.halfPoint === s.point) h += '<div class="aviso">Medio tiempo. Empieza la segunda mitad.</div>';
+  // Momento clave: aviso propio; con sugerencia, va al inicio de la barra "¿Por qué?" (cabe sin desplazar).
+  const momentoSug = ui.sug && (ui.sug.momentos || [])[0];
+  if (!momentoSug) h += htmlMomentos(s);
   if (tiempoCumplido()) h += '<div class="aviso"><span>Se cumplió el tiempo del partido.</span><button class="btn sm danger" data-a="askEnd" data-v="tiempo">Finalizar</button></div>';
 
   // Zona del marcador (solo en Competencia) y conteo de la línea.
   let zonaTxt = '';
   if (modoActual() === 'competencia') {
-    const z = zonaDelMarcador(s.us, s.them, c);
+    const ctxP = contextoDelPunto(s, c), z = ctxP.zona, auto = ctxP.cfg.metaAuto ? ctxP.cfg.metaTiempo : null;
     zonaTxt = ' · <span class="zona-tag ' + ZONAS[z.id].clase + '">' + ZONAS[z.id].corto + '</span>' +
       ' <button class="meta-t" data-a="metaTiempo" aria-pressed="' + (c.metaTiempoOn ? 'true' : 'false') + '" aria-label="Marcador esperado: ' +
       (c.metaTiempoOn ? 'por tiempo, a ' + c.metaTiempo + '. Toca para volver a ' + c.pointsToWin : c.pointsToWin + ' puntos. Toca si el partido terminará por tiempo en ' + c.metaTiempo) + '">' +
-      (c.metaTiempoOn ? '⏱ a ' + c.metaTiempo : 'a ' + c.pointsToWin) + '</button>';
+      (c.metaTiempoOn ? '⏱ a ' + c.metaTiempo : auto ? '⏱ ~' + auto : 'a ' + c.pointsToWin) + '</button>';
   }
   h += '<div class="cuenta">Punto ' + s.point + ': <b class="' + (n === EN_CANCHA ? 'ok' : 'warn') + '">' + n + '/7</b>' +
     (req ? ' · <span class="gH">H</span> <b class="' + (t.M === req.M ? 'ok' : 'warn') + '">' + t.M + '/' + req.M + '</b> · <span class="gM">M</span> <b class="' + (t.F === req.F ? 'ok' : 'warn') + '">' + t.F + '/' + req.F + '</b>' : '') + zonaTxt + '</div>';
 
   if (ui.sug) {
-    h += '<button class="aviso info why" data-a="openWhy"><span>' + esc(ui.sug.resumen) + '</span><b>¿Por qué?</b></button>';
+    h += '<button class="aviso info why' + (momentoSug ? ' con-clave' : '') + '" data-a="openWhy"><span>' + (momentoSug ? '<b class="clave-in">⚑ ' + esc(momentoSug.corto || momentoSug.nombre) + '</b> ' : '') + esc(ui.sug.resumen) + '</span><b>¿Por qué?</b></button>';
   }
 
   if (!lista.length) {
