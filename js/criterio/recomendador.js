@@ -366,7 +366,8 @@ export function recomendarLinea(s, req, elegidos, ctx) {
     //    Objetivo = su cuota × los puntos que tendrá este tiempo (jugados + los que quedan).
     const objetivo = function (p) { return Math.floor(cuotaPct(p) / 100 * (jugados + quedan) * PARAM.CUOTA_OBJETIVO + 1e-9); };
     //    También entra quien va bajo su cuota y lleva demasiados puntos esperando (PARAM.ESPERA_MAX).
-    const atrasados = libres.concat(cansados).filter(function (p) {
+    //    Quien llegó a su máximo de puntos seguidos no entra por cuota: descansa este punto.
+    const atrasados = libres.filter(function (p) {
       const falta = objetivo(p) - ptsT(p);
       return falta > 0 && (falta * PARAM.FACTOR_URGENCIA_CUOTA >= quedan || (PARAM.ESPERA_MAX && esperando(p) >= PARAM.ESPERA_MAX));
     });
