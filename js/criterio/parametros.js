@@ -56,8 +56,6 @@ export const PARAM = {
 
   /* ---------- 6. Zonas del marcador ---------- */
   INICIO_PUNTOS: 4,       // si se han jugado menos de estos puntos en total: "inicio del partido"
-  CIERRE_PUNTOS: 3,       // si algún equipo está a esta distancia de la meta: "cierre"
-  PAREJO: 1,              // diferencia que se considera partido parejo
 
   /* ---------- Tiempo de juego y momentos clave (ver tiempo.js) ---------- */
   MIN_POR_PUNTO: 4.3,     // minutos por punto al inicio, antes de conocer el ritmo del partido

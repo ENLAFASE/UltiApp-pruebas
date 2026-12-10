@@ -2,11 +2,14 @@
 //  CRITERIO · ZONAS DEL MARCADOR (solo para "Competencia")
 //  Según el marcador, el motor decide qué modalidad aplicar en el punto:
 //
-//    Asegurar el ataque   inicio del partido, parejo o ventaja moderada.
-//                         En ataque: la mejor línea ofensiva. En defensa:
-//                         descansa el núcleo ofensivo para el próximo ataque.
-//    Línea fuerte         leve desventaja (hay que remontar), cierre de un
-//                         partido parejo o partido crucial.
+//    Asegurar el ataque   empatados o ganando por menos que el margen de
+//                         ventaja. En ataque: la mejor línea ofensiva. En
+//                         defensa: descansa el núcleo ofensivo.
+//    Línea fuerte         perdiendo por menos que el margen de desventaja
+//                         (hay que remontar), o partido crucial.
+//                         Los puntos decisivos con marcador estrecho (gol de
+//                         oro, cerrar el medio, cierre por tiempo) se marcan
+//                         aparte como momentos clave (tiempo.js).
 //    Rotación con clave   ventaja amplia (margen de ventaja o más): minutos
 //                         para jugadores de menor nivel, con la estructura
 //                         (manejo, avance, gol) asegurada por piezas clave.
@@ -20,9 +23,9 @@ import { PARAM } from './parametros.js';
 
 export const ZONAS = {
   ataque: { nombre: 'Asegurar el ataque', corto: 'Asegurar ataque', clase: 'z-ataque',
-    ayuda: 'En ataque, la mejor línea ofensiva para no perder el punto. En defensa, descansa el núcleo ofensivo para el próximo ataque.' },
+    ayuda: 'Empatados o ganando por menos que el margen de ventaja. En ataque, la mejor línea ofensiva para no perder el punto. En defensa, descansa el núcleo ofensivo para el próximo ataque.' },
   fuerte: { nombre: 'Línea fuerte', corto: 'Línea fuerte', clase: 'z-fuerte',
-    ayuda: 'La mejor combinación posible, vayamos en ataque o en defensa. Para remontar, cerrar un partido parejo o ganar sí o sí.' },
+    ayuda: 'La mejor combinación posible, vayamos en ataque o en defensa. Vamos perdiendo por menos que el margen de desventaja, o el partido es crucial.' },
   rotacion: { nombre: 'Rotación con piezas clave', corto: 'Rotación', clase: 'z-rotacion',
     ayuda: 'Vamos ganando por el margen de ventaja o más: minutos para jugadores de menor nivel, con manejo, corte de avance y corte de gol asegurados por piezas clave.' },
   descanso: { nombre: 'Descanso de piezas clave', corto: 'Descanso clave', clase: 'z-descanso',
@@ -54,9 +57,8 @@ export function metaEfectiva(c) {
 
 // us, them = marcador; c = configuración. Devuelve { id, motivo }.
 export function zonaDelMarcador(us, them, c) {
-  const dif = us - them, total = us + them, meta = metaEfectiva(c);
+  const dif = us - them, total = us + them;
   const m = margenes(c);
-  const cierre = Math.max(us, them) >= meta - PARAM.CIERRE_PUNTOS;
   const inicio = total < PARAM.INICIO_PUNTOS;
   const marcador = dif === 0 ? 'Empatados' : dif > 0 ? 'Ganamos por ' + dif : 'Perdemos por ' + (-dif);
 
@@ -65,7 +67,6 @@ export function zonaDelMarcador(us, them, c) {
   if (c.compModo === 'ataque' || c.compModo === 'fuerte') return { id: c.compModo, motivo: marcador + ' · modalidad fijada en Ajustes' };
   if (dif < 0) return { id: 'fuerte', motivo: marcador + ': hay que remontar' };
   if (c.crucial) return { id: 'fuerte', motivo: marcador + ' en partido crucial' };
-  if (cierre && dif <= PARAM.PAREJO) return { id: 'fuerte', motivo: marcador + ' en el cierre del partido' + (meta < (c.pointsToWin || 15) ? ' (se espera terminar en ' + meta + ' por tiempo)' : '') };
   if (inicio) return { id: 'ataque', motivo: 'Inicio del partido' };
-  return { id: 'ataque', motivo: marcador };
+  return { id: 'ataque', motivo: marcador + (dif > 0 ? ' (bajo el margen de ventaja +' + m.ventaja + ')' : '') };
 }

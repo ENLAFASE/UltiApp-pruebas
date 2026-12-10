@@ -23,16 +23,18 @@ Con eso, el árbol se agrupa en **cuatro zonas**:
 
 | Zona | Cuándo (ajustes por defecto) | Qué hace |
 |---|---|---|
-| **Asegurar el ataque** | Inicio, empate o ventaja de +1 a +3 | En **ataque**: la mejor línea ofensiva para no perder el punto. En **defensa**: descansa el núcleo ofensivo para el próximo ataque. |
-| **Línea fuerte** | Desventaja de −1 a −5, cierre parejo (diferencia ≤ 1 con alguien a 3 o menos de ganar), o partido crucial | La mejor combinación, en ataque o en defensa. |
-| **Rotación con piezas clave** | Ventaja de **+4** o más | La estructura (manejo, corte de avance, corte de gol) con piezas clave; el resto, minutos para jugadores de menor nivel. |
+| **Asegurar el ataque** | Empate o ventaja menor que el margen de ventaja (+1 y +2 con el margen +3), también al cierre | En **ataque**: la mejor línea ofensiva para no perder el punto. En **defensa**: descansa el núcleo ofensivo para el próximo ataque. |
+| **Línea fuerte** | Desventaja menor que el margen de desventaja (−1 a −5), o partido crucial | La mejor combinación, en ataque o en defensa. |
+| **Rotación con piezas clave** | Ventaja de **+3** (margen de ventaja) o más | La estructura (manejo, corte de avance, corte de gol) con piezas clave; el resto, minutos para jugadores de menor nivel. |
 | **Descanso de piezas clave** | Desventaja de **−6** o más | Descansan las piezas clave; se busca el mejor manejo disponible fuera de ellas. |
 
-Con los ajustes por defecto (rival similar, no crucial), los 225 marcadores se reparten así: **48** asegurar el ataque, **66** línea fuerte, **66** rotación y **45** descanso. El mapa en **Ajustes → Criterio** muestra esta división con los ajustes actuales.
+Con los ajustes por defecto (rival similar, no crucial), los 225 marcadores se reparten así: **42** asegurar el ataque, **60** línea fuerte, **78** rotación y **45** descanso. El mapa en **Ajustes → Criterio** muestra esta división con los ajustes actuales, orientado igual que el tablero de Cartas: cada gol nuestro avanza a la derecha y cada gol rival hacia abajo.
+
+**Cambio del 10 de diciembre:** se quitó la regla "cierre parejo → línea fuerte" (empate o +1 con alguien a 3 o menos de ganar). Ahora la zona depende solo de los márgenes. Los puntos decisivos con marcador estrecho (gol de oro, cerrar el medio, último punto antes del medio por tiempo, cierre por tiempo) siguen yendo con línea fuerte como **momentos clave** (sección 17).
 
 ### Ajustes que mueven las zonas
 
-- **Margen de ventaja** (+4) y **margen de desventaja** (−6): se cambian en Ajustes.
+- **Margen de ventaja** (+3) y **margen de desventaja** (−6): se cambian en Ajustes.
 - **Rival mayor**: la ventaja para rotar sube +2 (no se relaja tan pronto).
 - **Rival menor**: la ventaja para rotar baja 1.
 - **Partido crucial**: la ventaja para rotar sube +2, **nunca** se da descanso a las piezas clave y, sin ventaja amplia, siempre es línea fuerte.

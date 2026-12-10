@@ -39,11 +39,12 @@ function mapaZonas(c) {
   const meta = Math.min(c.pointsToWin || 15, 21);
   let actual = null;
   if (store.game) { const s = derive(); if (!s.ended) actual = s.us + '-' + s.them; }
-  let h = '<div class="mapa" style="--n:' + (meta + 1) + '"><span class="mapa-esq">N\\R</span>';
-  for (let r = 0; r < meta; r++) h += '<span class="mapa-eje">' + r + '</span>';
-  for (let u = 0; u < meta; u++) {
-    h += '<span class="mapa-eje">' + u + '</span>';
-    for (let r = 0; r < meta; r++) {
+  // Igual que el tablero de Cartas: columnas = nuestros goles (→), filas = goles del rival (↓).
+  let h = '<div class="mapa" style="--n:' + (meta + 1) + '"><span class="mapa-esq">↓R N→</span>';
+  for (let u = 0; u < meta; u++) h += '<span class="mapa-eje">' + u + '</span>';
+  for (let r = 0; r < meta; r++) {
+    h += '<span class="mapa-eje">' + r + '</span>';
+    for (let u = 0; u < meta; u++) {
       const z = zonaDelMarcador(u, r, c);
       h += '<span class="mapa-c ' + ZONAS[z.id].clase + (actual === u + '-' + r ? ' actual' : '') + '" title="' + u + '-' + r + ': ' + ZONAS[z.id].nombre + '"></span>';
     }
@@ -231,8 +232,8 @@ export function viewSettings() {
     m += selectField('rivalNivel', 'Nivel del rival', { menor: 'Menor que el nuestro', similar: 'Similar', mayor: 'Mayor que el nuestro' });
     m += '<label class="switch">Partido crucial (hay que ganar sí o sí)<input type="checkbox" data-cfg="crucial"' + (c.crucial ? ' checked' : '') + '></label>';
     m += '<div class="grid2">' +
-      numField('margenVentaja', 'Margen de ventaja (+)', 'Ganando por esto o más: rotación con piezas clave.') +
-      numField('margenDesventaja', 'Margen de desventaja (−)', 'Perdiendo por esto o más: descansan las piezas clave.') + '</div>';
+      numField('margenVentaja', 'Margen de ventaja (+)', 'Ganando por esto o más: rotación con piezas clave. Empatados o ganando por menos: asegurar el ataque.') +
+      numField('margenDesventaja', 'Margen de desventaja (−)', 'Perdiendo por esto o más: descansan las piezas clave. Perdiendo por menos: línea fuerte.') + '</div>';
     m += camposSeguidos(c);
     m += numField('minPct', 'Mínimo de participación (% de los puntos)', 'Cada convocado juega al menos este % de los puntos jugados, sin pasar de su cuota según su nivel. Con pocos puntos (por ejemplo, con viento) el mínimo baja solo. 0 = sin mínimo.');
     m += '<label class="switch">Se espera terminar por tiempo<input type="checkbox" data-cfg="metaTiempoOn"' + (c.metaTiempoOn ? ' checked' : '') + '></label>';
@@ -240,7 +241,7 @@ export function viewSettings() {
     m += '<p class="muted" style="margin:0">Con el nivel del rival' + (c.crucial ? ' y el partido crucial' : '') + ', se rota desde <b>+' + mg.ventaja + '</b>' +
       (mg.desventaja === Infinity ? ' y <b>no</b> se da descanso a las piezas clave aunque vayamos perdiendo.' : ' y descansan las piezas clave desde <b>−' + mg.desventaja + '</b>.') + '</p>';
     m += seccion('mapa', 'Mapa del marcador', 'Qué hace el motor con cada resultado',
-      '<span class="muted">Nosotros en filas, rival en columnas.</span>' + mapaZonas(c) +
+      '<span class="muted">Como el tablero de Cartas: cada gol nuestro avanza a la derecha (→) y cada gol rival hacia abajo (↓). Arriba a la derecha vamos ganando; abajo a la izquierda, perdiendo.</span>' + mapaZonas(c) +
       '<p class="muted" style="margin:0">La zona es la misma en puntos de ataque y de defensa; lo que cambia es la línea dentro de cada zona. ' +
       'En "Asegurar el ataque", en defensa descansa el núcleo ofensivo. El recuadro marca el marcador actual.</p>');
   }
