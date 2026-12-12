@@ -3,9 +3,9 @@
 import { store, cfg } from '../almacen.js';
 import { ui } from '../ui.js';
 import { ratioFor, reqCounts, ratioText, tiempoCumplido } from '../modelos/partido.js';
-import { P, label, porNumero, htmlBoton } from '../modelos/jugador.js';
+import { P, label, porNumero, htmlBoton, lesionado, letraGenero } from '../modelos/jugador.js';
 import { esc } from '../util/formato.js';
-import { recomendarLinea, convocados, MODOS, modoActual, contextoDelPunto } from '../criterio/recomendador.js';
+import { recomendarLinea, convocados, convocadosTodos, MODOS, modoActual, contextoDelPunto } from '../criterio/recomendador.js';
 import { aporteJugador } from '../criterio/aporte.js';
 import { metricasLinea, nivelPunto, n1 } from '../criterio/metricas.js';
 import { zonaDelMarcador, ZONAS } from '../criterio/zonas.js';
@@ -117,15 +117,29 @@ export function modalInfoLinea(s) {
 function ratioCorto(r) { return r === '4M3F' ? '4H · 3M' : '4M · 3H'; }
 function ratioPredomina(r) { return r === '4M3F' ? 'hom' : 'muj'; }
 
+// Puntos seguidos que lleva cada jugador, con un tono según su máximo de seguidos:
+// verde = descansó el punto anterior; gris = 1; ámbar = le queda 1 para el máximo;
+// rojo = llegó al máximo (el motor lo hace descansar).
+function seguidos(s, p, c) {
+  if (s.point <= 1) return { texto: '', clase: '' };
+  const r = (s.racha || {})[p.id] || 0;
+  const max = letraGenero(p) === 'M' ? (c.maxSeguidosMuj != null ? c.maxSeguidosMuj : c.maxSeguidos) : (c.maxSeguidosHom != null ? c.maxSeguidosHom : c.maxSeguidos);
+  if (r === 0) return { texto: 'descansó', clase: 's-0' };
+  const texto = r + (r === 1 ? ' seguido' : ' seguidos');
+  if (max > 0 && r >= max) return { texto: texto, clase: 's-max' };
+  if ((max > 0 && r === max - 1) || (!(max > 0) && r >= 3)) return { texto: texto, clase: 's-casi' };
+  return { texto: texto, clase: 's-1' };
+}
+
 // Columnas según la cantidad de convocados, para que todos quepan sin desplazar.
 function columnas(n) { return n <= 8 ? 2 : n <= 15 ? 3 : n <= 24 ? 4 : 5; }
 
 export function viewLine(s) {
   const c = cfg();
   if (ui.selFor !== s.point) { ui.selFor = s.point; ui.sel = []; ui.ratioSwap = false; ui.sug = null; }
-  const lista = porNumero(convocados());
-  // Si alguien marcado pasó a no convocado, se quita de la línea.
-  ui.sel = ui.sel.filter(function (id) { return lista.some(function (p) { return p.id === id; }); });
+  const lista = porNumero(convocadosTodos());
+  // Si alguien marcado pasó a no convocado o quedó lesionado, se quita de la línea.
+  ui.sel = ui.sel.filter(function (id) { return !lesionado(id) && lista.some(function (p) { return p.id === id; }); });
   const r = currentRatio(s), req = r ? reqCounts(r) : null, t = contarGeneros(ui.sel);
   const ataque = s.offense === 'us', n = ui.sel.length;
   let h = '<div class="scr">';
@@ -164,12 +178,16 @@ export function viewLine(s) {
   if (!lista.length) {
     h += '<div class="card stack"><span>No hay jugadores convocados.</span><button class="btn fill" data-a="tab" data-v="roster">Ir al plantel</button></div>';
   } else {
-    h += '<div class="pgrid" style="--cols:' + columnas(lista.length) + '">';
+    h += '<div class="pgrid linea" style="--cols:' + columnas(lista.length) + '">';
     lista.forEach(function (p) {
       const on = ui.sel.indexOf(p.id) >= 0, st = s.stats[p.id] || {}, rep = s.lastLine.indexOf(p.id) >= 0;
-      // Desgaste a la vista: puntos y minutos jugados. Borde punteado = jugó el punto anterior.
-      h += '<button class="pb' + (rep ? ' rep' : '') + '" aria-pressed="' + on + '" data-a="selP" data-id="' + p.id + '" aria-label="' + esc(label(p.id)) + '">' +
-        htmlBoton(p, (st.pts || 0) + 'p ' + minutos(st.ms) + '\'', c.mixed) + '</button>';
+      const les = lesionado(p.id), sg = seguidos(s, p, c);
+      // Desgaste a la vista: puntos, minutos y puntos seguidos (con color). Borde punteado = jugó el punto anterior.
+      // Mantener presionado: marcar o quitar lesión.
+      h += '<button class="pb' + (rep ? ' rep' : '') + (les ? ' les' : ' ' + sg.clase) + '" aria-pressed="' + on + '" data-a="selP" data-les="1" data-id="' + p.id + '" aria-label="' +
+        esc(label(p.id) + (les ? ', lesionado' : sg.texto ? ', ' + sg.texto : '')) + '">' +
+        htmlBoton(p, (st.pts || 0) + 'p ' + minutos(st.ms) + '\'', c.mixed,
+          les ? '<b class="seg s-les">lesionado</b>' : sg.texto ? '<b class="seg ' + sg.clase + '">' + sg.texto + '</b>' : '') + '</button>';
     });
     h += '</div>';
   }

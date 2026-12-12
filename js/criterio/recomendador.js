@@ -18,6 +18,7 @@ import { PARAM } from './parametros.js';
 import { ROLES, nivelPunto, nivelAtaque, nivelDefensa, nivelGeneral, piezasClave, n1 } from './metricas.js';
 import { zonaDelMarcador, ZONAS, metaEfectiva } from './zonas.js';
 import { situacionTiempo, momentosClave } from './tiempo.js';
+import { lesionado } from '../modelos/jugador.js';
 import { aporteJugador } from './aporte.js';
 
 export const MODOS = {
@@ -49,7 +50,10 @@ export function contextoDelPunto(s, c) {
 export function modoActual() { return MODOS[cfg().lineMode] ? cfg().lineMode : 'entrenamiento'; }
 
 // Jugadores convocados para el partido (los no convocados no se sugieren ni se muestran).
-export function convocados() { return store.roster.filter(function (p) { return !p.noConv; }); }
+// Convocados disponibles: sin los lesionados del partido en curso (el motor no los considera).
+export function convocados() { return store.roster.filter(function (p) { return !p.noConv && !lesionado(p.id); }); }
+// Todos los convocados, incluidos los lesionados (para mostrarlos bloqueados en pantalla).
+export function convocadosTodos() { return store.roster.filter(function (p) { return !p.noConv; }); }
 
 function genero(p) { return p.g === 'F' ? 'F' : 'M'; }
 const ROLES_ESTRUCTURA = ROLES.filter(function (r) { return r.k !== 'def'; });

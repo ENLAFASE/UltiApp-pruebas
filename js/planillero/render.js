@@ -10,6 +10,7 @@ import { viewSettings } from './ajustes.js';
 import { viewPlantel, modalJugador } from './plantel.js';
 import { modalPorQue, modalInfoLinea } from './linea.js';
 import { icono } from './encabezado.js';
+import { label, lesionado } from '../modelos/jugador.js';
 
 const app = document.getElementById('app');
 
@@ -74,6 +75,14 @@ function modalHTML() {
     h += modalPorQue();
   } else if (m.kind === 'lineinfo') {
     h += modalInfoLinea(derive());
+  } else if (m.kind === 'lesion') {
+    const les = lesionado(m.id);
+    h += '<h2 class="h2 disp">' + (les ? '✚ ' : '') + esc(label(m.id)) + '</h2>' +
+      '<p style="margin:0">' + (les
+        ? 'Está marcado como lesionado. Si ya puede jugar, habilítalo: volverá a aparecer en la línea y el motor lo considerará de nuevo.'
+        : '¿Se lesionó y no vuelve a jugar? Queda bloqueado por el resto del partido: no se puede elegir y el motor no lo sugiere. Para habilitarlo, mantén presionado de nuevo.') + '</p>' +
+      '<div class="grid2"><button class="btn" data-a="closeModal">Cancelar</button>' +
+      '<button class="btn ' + (les ? 'fill' : 'danger') + '" data-a="lesion" data-id="' + m.id + '">' + (les ? 'Habilitar' : '✚ Marcar lesionado') + '</button></div>';
   } else if (m.kind === 'player') {
     h += modalJugador(m.id);
   } else if (m.kind === 'confirm') {

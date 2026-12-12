@@ -6,7 +6,7 @@ import { derive } from '../modelos/partido.js';
 import { teamName, posesionSugerida } from '../modelos/eventos.js';
 import { MODOS_APP, modoApp, leerRivales } from '../modos.js';
 import { llamadoListo } from './llamados.js';
-import { P, label } from '../modelos/jugador.js';
+import { P, label, lesionado, alternarLesion } from '../modelos/jugador.js';
 import { uid, slug, fileStamp } from '../util/formato.js';
 import { exportFile, statsCSV, eventsCSV } from '../util/exportar.js';
 import { render, toast } from './render.js';
@@ -15,7 +15,7 @@ import { marcarSalidaPull, keepAwake } from './reloj.js';
 import { suggestLine, currentRatio, revisarLinea, EN_CANCHA } from './linea.js';
 import { hangTick, quienSaca } from './pull.js';
 import { leerLineaPlantel, lineaPlantel } from './plantel.js';
-import { convocados } from '../criterio/recomendador.js';
+import { convocados, convocadosTodos } from '../criterio/recomendador.js';
 import { cambiarContexto } from '../criterio/zonas.js';
 import { porNumero } from '../modelos/jugador.js';
 import { archivar, borrar as borrarHist, lista as listaHist, conRegistro } from '../modelos/historial.js';
@@ -27,7 +27,8 @@ function elegir(act, title, lista, sin, tema, extra) {
     titulo: (tema === 'th' ? cfg().rival : cfg().club).toUpperCase() }, extra || {});
 }
 // Nuestros convocados y el plantel del rival (Planillero), por número.
-function idsNuestros() { return porNumero(convocados()).map(function (p) { return p.id; }); }
+// Incluye a los lesionados: se ven bloqueados y se pueden volver a habilitar.
+function idsNuestros() { return porNumero(convocadosTodos()).map(function (p) { return p.id; }); }
 // Planillero: plantel del rival del partido según el interruptor (vacío = solo cantidades).
 function rivalesDelPartido() { return cfg().rivalPlantel ? leerRivales(cfg().rivalLista) : []; }
 function actualizarRivales() { if (store.game && store.game.modo === 'planillero') store.game.rivales = rivalesDelPartido(); }
@@ -98,11 +99,25 @@ function cronometro(a) {
   }
 }
 /* ---------- proporción: mantener presionado 1 segundo para cambiarla ---------- */
+/* ---------- jugador: mantener presionado para marcar o quitar lesión ---------- */
 let presionTimer = null, presionBoton = null;
 function soltarPresion() {
   clearTimeout(presionTimer); presionTimer = null;
   if (presionBoton) presionBoton.classList.remove('pressing');
   presionBoton = null;
+}
+function presionarLesion(b) {
+  soltarPresion();
+  presionBoton = b; b.classList.add('pressing');
+  presionTimer = setTimeout(function () {
+    presionTimer = null;
+    ui.ignoreClickUntil = performance.now() + 500; // al soltar no cuenta como toque
+    try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {}
+    ui.modal = { kind: 'lesion', id: b.getAttribute('data-id') };
+    if (presionBoton) presionBoton.classList.remove('pressing');
+    presionBoton = null;
+    render();
+  }, 650);
 }
 function presionarRatio(b) {
   soltarPresion();
@@ -123,6 +138,8 @@ function alPresionar(ev) {
   if (fila) { iniciarDesliz(ev, fila); return; }
   const r = ev.target.closest('[data-a="swapRatio"]');
   if (r) { presionarRatio(r); return; }
+  const pj = ev.target.closest('[data-les]');
+  if (pj && store.game) { presionarLesion(pj); return; }
   const b = ev.target.closest('[data-a="hang"],[data-a="hangStop"]'); if (!b) return;
   ev.preventDefault();
   cronometro(b.getAttribute('data-a'));
@@ -162,6 +179,7 @@ function alTocar(ev) {
 
     // línea
     case 'selP': {
+      if (lesionado(id)) { toast(label(id) + ' está lesionado. Mantén presionado para habilitarlo.'); break; }
       const i = ui.sel.indexOf(id);
       if (i >= 0) ui.sel.splice(i, 1);
       else if (ui.sel.length >= EN_CANCHA) toast('Ya hay 7 en la línea. Quita a alguien primero.');
@@ -169,6 +187,14 @@ function alTocar(ev) {
       break;
     }
     case 'suggest': suggestLine(s); break;
+    case 'lesBloq': toast(label(id) + ' está lesionado. Mantén presionado para habilitarlo.'); break;
+    case 'lesion': {
+      const quedo = alternarLesion(id);
+      if (quedo) ui.sel = ui.sel.filter(function (x) { return x !== id; });
+      ui.sug = null; ui.modal = null; save();
+      toast(quedo ? label(id) + ' queda lesionado: no se sugiere en los próximos puntos' : label(id) + ' vuelve a estar disponible');
+      break;
+    }
     case 'metaTiempo':
       // Marcador esperado por tiempo: el motor cambia el cierre y el mínimo de participación.
       store.cfg.metaTiempoOn = !store.cfg.metaTiempoOn; save();
@@ -532,7 +558,7 @@ export function conectarControles(app) {
   });
   app.addEventListener('pointermove', moverDesliz);
   // Evita el menú del navegador al mantener presionado el cuadro de proporción.
-  app.addEventListener('contextmenu', function (ev) { if (ev.target.closest('[data-a="swapRatio"]')) ev.preventDefault(); });
+  app.addEventListener('contextmenu', function (ev) { if (ev.target.closest('[data-a="swapRatio"],[data-les]')) ev.preventDefault(); });
   app.addEventListener('click', alTocar);
   app.addEventListener('change', alCambiar);
   app.addEventListener('input', alEscribir);

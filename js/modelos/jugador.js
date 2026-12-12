@@ -33,12 +33,32 @@ export function abrev(p) {
 export function letraGenero(p) { return p && p.g === 'F' ? 'M' : 'H'; }
 export function nombreGenero(p) { return p && p.g === 'F' ? 'Mujer' : 'Hombre'; }
 
-// Contenido de un botón de jugador: nombre abreviado grande y número chico.
-// extra = texto opcional al lado del número (por ejemplo "3 pts").
-export function htmlBoton(p, extra, conGenero) {
-  return '<span class="ab disp">' + esc(abrev(p)) + '</span>' +
-    '<span class="sub">#' + esc(p ? p.num : '?') + (extra ? ' · ' + esc(extra) : '') + '</span>' +
-    (conGenero ? '<span class="g ' + letraGenero(p) + '">' + letraGenero(p) + '</span>' : '');
+// Lesión permanente durante el partido: store.game.lesionados = [ids]. Quien está
+// lesionado no se puede elegir y el motor no lo considera, hasta que se habilite.
+export function lesionado(id) {
+  const g = store.game;
+  return !!(g && g.lesionados && g.lesionados.indexOf(id) >= 0);
+}
+// Marca o quita la lesión. Devuelve true si quedó lesionado.
+export function alternarLesion(id) {
+  const g = store.game; if (!g) return false;
+  g.lesionados = g.lesionados || [];
+  const i = g.lesionados.indexOf(id);
+  if (i >= 0) { g.lesionados.splice(i, 1); return false; }
+  g.lesionados.push(id); return true;
+}
+// Solo nuestros jugadores se pueden marcar lesionados (no el plantel del rival).
+export function esNuestro(id) { return store.roster.some(function (p) { return p.id === id; }); }
+
+// Contenido de un botón de jugador: nombre abreviado grande con el número al lado
+// ("Nat #1"). extra = texto opcional debajo (por ejemplo "3p 6'");
+// extraHtml = HTML ya armado que va después (por ejemplo, los puntos seguidos).
+export function htmlBoton(p, extra, conGenero, extraHtml) {
+  const ab = abrev(p), conNombre = p && String(p.name || '').trim();
+  return '<span class="ab disp">' + esc(ab) + (conNombre ? '<span class="nro"> #' + esc(p.num) + '</span>' : '') + '</span>' +
+    (extra ? '<span class="sub">' + esc(extra) + '</span>' : '') + (extraHtml || '') +
+    (conGenero ? '<span class="g ' + letraGenero(p) + '">' + letraGenero(p) + '</span>' : '') +
+    (p && lesionado(p.id) ? '<span class="les-x" aria-hidden="true">✚</span>' : '');
 }
 
 // Plantel ordenado por número de camiseta.
