@@ -90,6 +90,9 @@ export function derive() {
       s.half = true; s.halfPoint = s.point;
       s.offense = (g.firstOffense === 'us') ? 'them' : 'us';
     }
+    // Cambio a mano (mantener presionado ATAQUE/DEFENSA en la pantalla de línea).
+    const fijo = g.offenseFix && g.offenseFix[s.point];
+    if (fijo) s.offense = fijo;
     if (s.us >= c.pointsToWin || s.them >= c.pointsToWin) { s.ended = true; s.phase = 'ended'; }
   }
   g.events.forEach(function (e) {

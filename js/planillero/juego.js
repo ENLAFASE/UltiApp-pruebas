@@ -5,7 +5,7 @@ import { store, cfg } from '../almacen.js';
 import { ui } from '../ui.js';
 import { derive } from '../modelos/partido.js';
 import { teamName } from '../modelos/eventos.js';
-import { P, label, abrev, htmlBoton } from '../modelos/jugador.js';
+import { P, label, abrev, htmlBoton, ordenIds } from '../modelos/jugador.js';
 import { esc, fmtCuenta } from '../util/formato.js';
 import { header, chainHTML } from './marcador.js';
 import { escudo } from './encabezado.js';
@@ -33,7 +33,7 @@ function barraInferior() {
 function viewPick() {
   const k = ui.pick;
   let h = '<div class="scr"><p class="q disp">' + esc(k.title) + '</p><div class="pgrid" style="--cols:2">';
-  k.ids.forEach(function (id) { h += botonJugador(id, 'picked'); });
+  ordenIds(k.ids).forEach(function (id) { h += botonJugador(id, 'picked'); });
   return h + '</div><div class="mini"><button class="btn" data-a="cancelPick">Cancelar</button></div></div>';
 }
 
@@ -45,14 +45,14 @@ function viewPlay(s) {
     // Recién recibimos el disco (pull, turnover): primero alguien lo recoge.
     h += '<div class="paso-h us"><span class="disp">ATAQUE</span><span>Tenemos el disco</span></div>';
     h += '<p class="q disp">¿Quién recoge el disco?</p><div class="pgrid" style="--cols:2">';
-    s.line.forEach(function (id) { h += botonJugador(id, 'tapP'); });
+    ordenIds(s.line).forEach(function (id) { h += botonJugador(id, 'tapP'); });
     h += '</div>';
 
   } else if (s.possession === 'us') {
     const p = P(s.holder);
     h += '<div class="paso-h us"><span class="disp">' + esc(abrev(p)) + '</span><span>#' + esc(p ? p.num : '?') + ' tiene el disco · toca a quién le pasa</span></div>';
     h += '<div class="pgrid" style="--cols:2">';
-    s.line.forEach(function (id) {
+    ordenIds(s.line).forEach(function (id) {
       h += botonJugador(id, 'tapP', id === s.holder ? ' aria-pressed="true" disabled' : '');
     });
     h += '</div>';

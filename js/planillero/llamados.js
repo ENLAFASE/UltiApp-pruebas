@@ -5,7 +5,7 @@
 import { cfg } from '../almacen.js';
 import { ui } from '../ui.js';
 import { KINDS, RES_SHORT, posesionSugerida, teamName } from '../modelos/eventos.js';
-import { P, abrev, porNumero } from '../modelos/jugador.js';
+import { P, abrev, porGenero, ordenIds } from '../modelos/jugador.js';
 import { convocados } from '../criterio/recomendador.js';
 import { esc } from '../util/formato.js';
 
@@ -37,8 +37,8 @@ function chipJugador(id, accion, marcado) {
 // Cambio por lesión de nuestro equipo: quién sale (de la línea) y quién entra (de la banca).
 export function cambio(s, k) {
   if (k.team === 'them') return '<span class="muted">Se registra el cambio del rival (no llevamos su plantel).</span>';
-  const banca = porNumero(convocados().filter(function (p) { return s.line.indexOf(p.id) < 0; })).map(function (p) { return p.id; });
-  let h = '<span class="lbl">Sale</span><div class="chips">' + s.line.map(function (id) { return chipJugador(id, 'callOut', k.out === id); }).join('') + '</div>';
+  const banca = porGenero(convocados().filter(function (p) { return s.line.indexOf(p.id) < 0; })).map(function (p) { return p.id; });
+  let h = '<span class="lbl">Sale</span><div class="chips">' + ordenIds(s.line).map(function (id) { return chipJugador(id, 'callOut', k.out === id); }).join('') + '</div>';
   h += '<span class="lbl">Entra</span>' + (banca.length
     ? '<div class="chips">' + banca.map(function (id) { return chipJugador(id, 'callIn', k.in === id); }).join('') + '</div>'
     : '<span class="muted">No hay convocados fuera de la cancha.</span>');

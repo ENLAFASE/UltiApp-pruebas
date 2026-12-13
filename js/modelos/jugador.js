@@ -65,3 +65,15 @@ export function htmlBoton(p, extra, conGenero, extraHtml) {
 export function porNumero(lista) {
   return lista.slice().sort(function (a, b) { return (+a.num || 0) - (+b.num || 0); });
 }
+// Durante el partido: primero las mujeres y luego los hombres, cada grupo por número.
+export function porGenero(lista) {
+  return lista.slice().sort(function (a, b) {
+    const ga = a && a.g === 'F' ? 0 : 1, gb = b && b.g === 'F' ? 0 : 1;
+    return ga - gb || (+(a && a.num) || 0) - (+(b && b.num) || 0);
+  });
+}
+// Lo mismo para una lista de ids (los que no se encuentran quedan al final).
+export function ordenIds(ids) {
+  const hay = ids.filter(function (id) { return P(id); }), faltan = ids.filter(function (id) { return !P(id); });
+  return porGenero(hay.map(P)).map(function (p) { return p.id; }).concat(faltan);
+}

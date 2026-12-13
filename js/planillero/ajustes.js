@@ -144,12 +144,10 @@ function preparar(c) {
   const rivalExtra = modoApp() === 'planillero' ? bloqueRival(c, false) : '';
   h += '<li class="prep-i' + (rivalOk ? ' ok' : '') + '"><span class="prep-n">' + (rivalOk ? '✓' : 3) + '</span><span class="prep-t"><b>' + esc(c.club) + ' vs ' + (rivalOk ? esc(c.rival) : '…') + '</b>' +
     '<span class="prep-sel">' + campoRival(c) + rivalExtra + '</span></span></li>';
-  h += '<li class="prep-i ok"><span class="prep-n">4</span><span class="prep-t"><b>¿Quién saca el primer pull?</b>' +
-    '<span class="grid2 team-toggle sm" style="margin-top:6px">' +
-    '<button class="btn us" aria-pressed="' + (c.firstPull === 'us') + '" data-a="firstPull" data-v="us">' + esc(c.club) + '</button>' +
-    '<button class="btn th" aria-pressed="' + (c.firstPull === 'them') + '" data-a="firstPull" data-v="them">' + esc(c.rival) + '</button></span>' +
-    '<span class="muted">Después saca el equipo que anotó.</span></span></li>';
-  return h + '</ol></div>';
+  h += '</ol>';
+  // Ataque/defensa y proporción del primer punto se eligen en la pantalla de línea (mantener presionado el cuadro).
+  if (modoApp() !== 'planillero') h += '<p class="muted" style="margin:6px 0 0">Ataque o defensa' + (c.division === 'mixto' ? ' y la proporción' : '') + ' del primer punto se cambian en la pantalla de línea, manteniendo presionado su cuadro.</p>';
+  return h + '</div>';
 }
 
 const DIV = { mixto: 'Mixto', open: 'Open', femenino: 'Femenino' };
@@ -159,7 +157,6 @@ function camposReglas(c) {
   let h = '<div class="grid2">' + numField('pointsToWin', 'Puntos para ganar') +
     numField('hardCap', 'Duración total (min)', '0 = sin límite') + '</div>';
   if (c.division === 'mixto') {
-    h += selectField('startRatio', 'Proporción del primer punto', { '4M3F': '4 hombres / 3 mujeres', '3M4F': '3 hombres / 4 mujeres' });
     h += '<label class="switch">Alternar con regla ABBA<input type="checkbox" data-cfg="abba"' + (c.abba ? ' checked' : '') + '></label>';
   }
   return h;

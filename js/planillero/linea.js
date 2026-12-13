@@ -3,7 +3,7 @@
 import { store, cfg } from '../almacen.js';
 import { ui } from '../ui.js';
 import { ratioFor, reqCounts, ratioText, tiempoCumplido } from '../modelos/partido.js';
-import { P, label, porNumero, htmlBoton, lesionado, letraGenero } from '../modelos/jugador.js';
+import { P, label, porGenero, htmlBoton, lesionado, letraGenero } from '../modelos/jugador.js';
 import { esc } from '../util/formato.js';
 import { recomendarLinea, convocados, convocadosTodos, MODOS, modoActual, contextoDelPunto } from '../criterio/recomendador.js';
 import { aporteJugador } from '../criterio/aporte.js';
@@ -31,6 +31,17 @@ export function suggestLine(s) {
   const rec = recomendarLinea(s, req, ui.sel);
   ui.sel = rec.ids;
   ui.sug = Object.assign({ point: s.point }, rec);
+}
+
+// ¿La línea marcada es justo la sugerida (sin cambios a mano)?
+export function sugerenciaIntacta() {
+  const k = ui.sug; if (!k || !k.ids) return false;
+  return k.ids.length === ui.sel.length && k.ids.every(function (id) { return ui.sel.indexOf(id) >= 0; });
+}
+// Vuelve a sugerir desde cero (por ejemplo, al cambiar ataque/defensa o la proporción).
+export function resugerir(s) {
+  ui.sel = []; ui.sug = null;
+  if (convocados().length) { try { suggestLine(s); } catch (e) { console.error(e); } }
 }
 
 // Avisos antes de confirmar: menos de 7 o proporción distinta a la que toca.
@@ -136,8 +147,12 @@ function columnas(n) { return n <= 8 ? 2 : n <= 15 ? 3 : n <= 24 ? 4 : 5; }
 
 export function viewLine(s) {
   const c = cfg();
-  if (ui.selFor !== s.point) { ui.selFor = s.point; ui.sel = []; ui.ratioSwap = false; ui.sug = null; }
-  const lista = porNumero(convocadosTodos());
+  if (ui.selFor !== s.point) {
+    ui.selFor = s.point; ui.sel = []; ui.ratioSwap = false; ui.sug = null;
+    // Punto nuevo: la línea sugerida aparece de inmediato; solo hay que cambiar si hace falta y confirmar.
+    resugerir(s);
+  }
+  const lista = porGenero(convocadosTodos());
   // Si alguien marcado pasó a no convocado o quedó lesionado, se quita de la línea.
   ui.sel = ui.sel.filter(function (id) { return !lesionado(id) && lista.some(function (p) { return p.id === id; }); });
   const r = currentRatio(s), req = r ? reqCounts(r) : null, t = contarGeneros(ui.sel);
@@ -146,9 +161,10 @@ export function viewLine(s) {
 
   // Lo más importante para el coach: ataque o defensa, y la proporción (compacto).
   h += '<div class="lin-top' + (r ? '' : ' uno') + '">' +
-    '<div class="modo ' + (ataque ? 'at' : 'df') + '"><span class="disp">' + (ataque ? 'ATAQUE' : 'DEFENSA') + '</span><small>' + (ataque ? 'Recibimos' : 'Sacamos') + '</small></div>';
+    '<button class="modo mant ' + (ataque ? 'at' : 'df') + '" data-a="swapOff" aria-label="' + (ataque ? 'Ataque, recibimos' : 'Defensa, sacamos') + '. Mantén presionado 1 segundo para cambiar">' +
+    '<span class="disp">' + (ataque ? 'ATAQUE' : 'DEFENSA') + '</span><small>' + (ataque ? 'Recibimos' : 'Sacamos') + ' · mantén 1 s</small></button>';
   if (r) {
-    h += '<button class="modo ratio ' + ratioPredomina(r) + '" data-a="swapRatio" aria-label="Proporción ' + ratioText(r) + '. Mantén presionado 1 segundo para cambiar">' +
+    h += '<button class="modo mant ratio ' + ratioPredomina(r) + '" data-a="swapRatio" aria-label="Proporción ' + ratioText(r) + '. Mantén presionado 1 segundo para cambiar">' +
       '<span class="disp">' + ratioCorto(r) + '</span><small>' + (ui.ratioSwap ? 'a mano' : (c.abba ? 'ABBA' : 'fija')) + ' · mantén 1 s</small></button>';
   }
   h += '</div>';

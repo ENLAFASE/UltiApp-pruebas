@@ -3,7 +3,7 @@
 // turnover e intercepción. Sin pull cronometrado, sin pases y sin llamados.
 // Los puntos y minutos jugados se registran desde que sale el pull.
 import { cfg } from '../almacen.js';
-import { P, abrev } from '../modelos/jugador.js';
+import { P, abrev, ordenIds } from '../modelos/jugador.js';
 import { esc } from '../util/formato.js';
 import { quienSaca } from './pull.js';
 import { ui } from '../ui.js';
@@ -11,7 +11,7 @@ import { cambio } from './llamados.js';
 import { htmlMomentos } from './linea.js';
 
 function lineaEnCancha(s) {
-  return '<div class="linea-chips">' + s.line.map(function (id) {
+  return '<div class="linea-chips">' + ordenIds(s.line).map(function (id) {
     const p = P(id);
     return '<span class="lc' + (p && p.g === 'F' ? ' M' : ' H') + '"><b>' + esc(abrev(p)) + '</b> #' + esc(p ? p.num : '?') + '</span>';
   }).join('') + '</div>';

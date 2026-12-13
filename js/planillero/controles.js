@@ -12,12 +12,12 @@ import { exportFile, statsCSV, eventsCSV } from '../util/exportar.js';
 import { render, toast } from './render.js';
 import { add, undo } from './acciones.js';
 import { marcarSalidaPull, keepAwake } from './reloj.js';
-import { suggestLine, currentRatio, revisarLinea, EN_CANCHA } from './linea.js';
+import { suggestLine, currentRatio, revisarLinea, EN_CANCHA, sugerenciaIntacta, resugerir } from './linea.js';
 import { hangTick, quienSaca } from './pull.js';
 import { leerLineaPlantel, lineaPlantel } from './plantel.js';
 import { convocados, convocadosTodos } from '../criterio/recomendador.js';
 import { cambiarContexto } from '../criterio/zonas.js';
-import { porNumero } from '../modelos/jugador.js';
+import { porNumero, porGenero } from '../modelos/jugador.js';
 import { archivar, borrar as borrarHist, lista as listaHist, conRegistro } from '../modelos/historial.js';
 
 /* ---------- elegir jugador (modos Planillero y Asistente) ---------- */
@@ -26,13 +26,13 @@ function elegir(act, title, lista, sin, tema, extra) {
   return Object.assign({ act: act, title: title, ids: lista, lista: lista, sin: sin, tema: tema,
     titulo: (tema === 'th' ? cfg().rival : cfg().club).toUpperCase() }, extra || {});
 }
-// Nuestros convocados y el plantel del rival (Planillero), por número.
+// Nuestros convocados y el plantel del rival (Planillero): primero mujeres, luego hombres, por número.
 // Incluye a los lesionados: se ven bloqueados y se pueden volver a habilitar.
-function idsNuestros() { return porNumero(convocadosTodos()).map(function (p) { return p.id; }); }
+function idsNuestros() { return porGenero(convocadosTodos()).map(function (p) { return p.id; }); }
 // Planillero: plantel del rival del partido según el interruptor (vacío = solo cantidades).
 function rivalesDelPartido() { return cfg().rivalPlantel ? leerRivales(cfg().rivalLista) : []; }
 function actualizarRivales() { if (store.game && store.game.modo === 'planillero') store.game.rivales = rivalesDelPartido(); }
-function idsRivales() { return porNumero((store.game && store.game.rivales) || []).map(function (p) { return p.id; }); }
+function idsRivales() { return porGenero((store.game && store.game.rivales) || []).map(function (p) { return p.id; }); }
 function sinJugador(lista, id) { return lista.filter(function (x) { return x !== id; }); }
 
 /* ---------- convocados ---------- */
@@ -119,16 +119,45 @@ function presionarLesion(b) {
     render();
   }, 650);
 }
-function presionarRatio(b) {
+// Punto 1: cambia la proporción con que parte el partido (de ahí sigue ABBA o fija).
+// Puntos siguientes: cambia solo la proporción de este punto.
+function cambiarRatio() {
+  const s = derive();
+  if (s.point === 1) { store.cfg.startRatio = store.cfg.startRatio === '4M3F' ? '3M4F' : '4M3F'; ui.ratioSwap = false; save(); }
+  else ui.ratioSwap = !ui.ratioSwap;
+  despuesDeCambiar(s.point === 1 ? 'Proporción del primer punto cambiada' : 'Proporción de este punto cambiada');
+}
+// Punto 1: cambia quién saca el primer pull (y con eso quién recibe en la 2.ª mitad).
+// Puntos siguientes: corrige ataque/defensa solo de este punto.
+function cambiarAtaque() {
+  const g = store.game, s = derive();
+  if (s.point === 1) g.firstOffense = g.firstOffense === 'us' ? 'them' : 'us';
+  else {
+    g.offenseFix = g.offenseFix || {};
+    if (g.offenseFix[s.point]) delete g.offenseFix[s.point];
+    else g.offenseFix[s.point] = s.offense === 'us' ? 'them' : 'us';
+  }
+  save();
+  despuesDeCambiar(derive().offense === 'us' ? 'Ahora vamos en ataque (recibimos)' : 'Ahora vamos en defensa (sacamos)');
+}
+// Si la línea marcada era la sugerida, se vuelve a sugerir con el cambio.
+function despuesDeCambiar(texto) {
+  const intacta = sugerenciaIntacta() || !ui.sel.length;
+  if (intacta) resugerir(derive());
+  else ui.sug = null;
+  toast(texto + (intacta ? '. Línea sugerida de nuevo.' : '.'));
+}
+function presionarModo(b, fn) {
   soltarPresion();
   presionBoton = b; b.classList.add('pressing');
   presionTimer = setTimeout(function () {
     presionTimer = null;
-    ui.ratioSwap = !ui.ratioSwap;
     // Evita que al soltar el dedo se cuente además como un toque normal.
     ui.ignoreClickUntil = performance.now() + 800;
     try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {}
-    toast('Proporción cambiada');
+    if (presionBoton) presionBoton.classList.remove('pressing');
+    presionBoton = null;
+    fn();
     render();
   }, 1000);
 }
@@ -137,7 +166,9 @@ function alPresionar(ev) {
   const fila = ev.target.closest('[data-swipe]');
   if (fila) { iniciarDesliz(ev, fila); return; }
   const r = ev.target.closest('[data-a="swapRatio"]');
-  if (r) { presionarRatio(r); return; }
+  if (r) { presionarModo(r, cambiarRatio); return; }
+  const o = ev.target.closest('[data-a="swapOff"]');
+  if (o && store.game) { presionarModo(o, cambiarAtaque); return; }
   const pj = ev.target.closest('[data-les]');
   if (pj && store.game) { presionarLesion(pj); return; }
   const b = ev.target.closest('[data-a="hang"],[data-a="hangStop"]'); if (!b) return;
@@ -189,9 +220,11 @@ function alTocar(ev) {
     case 'suggest': suggestLine(s); break;
     case 'lesBloq': toast(label(id) + ' está lesionado. Mantén presionado para habilitarlo.'); break;
     case 'lesion': {
-      const quedo = alternarLesion(id);
+      const quedo = alternarLesion(id), estaba = ui.sel.indexOf(id) >= 0, intacta = sugerenciaIntacta();
       if (quedo) ui.sel = ui.sel.filter(function (x) { return x !== id; });
       ui.sug = null; ui.modal = null; save();
+      // Si estaba en la línea sugerida, el motor completa su reemplazo.
+      if (quedo && estaba && intacta && s && s.phase === 'line') { try { suggestLine(derive()); } catch (e) { console.error(e); } }
       toast(quedo ? label(id) + ' queda lesionado: no se sugiere en los próximos puntos' : label(id) + ' vuelve a estar disponible');
       break;
     }
@@ -207,8 +240,13 @@ function alTocar(ev) {
     case 'swapRatio':
       // Con teclado (Enter) se cambia directo; con el dedo hay que mantener presionado.
       soltarPresion();
-      if (ev.detail === 0) { ui.ratioSwap = !ui.ratioSwap; break; }
+      if (ev.detail === 0) { cambiarRatio(); break; }
       toast('Mantén presionado 1 segundo para cambiar la proporción');
+      break;
+    case 'swapOff':
+      soltarPresion();
+      if (ev.detail === 0) { cambiarAtaque(); break; }
+      toast('Mantén presionado 1 segundo para cambiar ataque/defensa');
       break;
     case 'confirmLine': {
       if (!ui.sel.length) return;
@@ -558,7 +596,7 @@ export function conectarControles(app) {
   });
   app.addEventListener('pointermove', moverDesliz);
   // Evita el menú del navegador al mantener presionado el cuadro de proporción.
-  app.addEventListener('contextmenu', function (ev) { if (ev.target.closest('[data-a="swapRatio"],[data-les]')) ev.preventDefault(); });
+  app.addEventListener('contextmenu', function (ev) { if (ev.target.closest('[data-a="swapRatio"],[data-a="swapOff"],[data-les]')) ev.preventDefault(); });
   app.addEventListener('click', alTocar);
   app.addEventListener('change', alCambiar);
   app.addEventListener('input', alEscribir);
